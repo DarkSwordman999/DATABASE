@@ -283,6 +283,8 @@ help_lr4() {
     echo "                                         пример: ./h lr4 dump1 base      ./h lr4 dump2 base"
     echo "  ./h lr4 dump3 [том [база]] - pg_dump в многотомный rar (размер тома, по умолч. 8k)  [lab4/dump-3.bat]"
     echo "                                         пример: ./h lr4 dump3 10k base"
+    echo "  ./h lr4 dumpn N [база]  - pg_dump в rar ровно из N томов (N=1 - однотомный base_rar.rar)  [lab4/dump-n.bat]"
+    echo "                                         пример: ./h lr4 dumpn 3      ./h lr4 dumpn 1 base"
     echo "  --- защита ЛР4: удалить базу и восстановить из архива, задача варианта (lab4/def_restore.bat) ---"
     echo "  ./h lr4 def 20 [дата1 дата2 [категория]] - в.20: DROP base, восстановление из однотомного base_rar.rar, задача 1  [lab4/def_restore.bat, tasks/v20_task1.sql]"
     echo "                                         пример: ./h lr4 def 20      ./h lr4 def 20 21.08.2020 20.08.2023 мебель"
@@ -672,6 +674,10 @@ case "$1" in
                 [ -n "$4" ] && export LR4_BASE="$4"
                 bat lab4/dump-3.bat "$3"
                 ;;
+            dumpn)
+                [ -n "$4" ] && export LR4_BASE="$4"
+                bat lab4/dump-n.bat "$3"
+                ;;
             # защита ЛР4: восстановление базы из архива варианта, затем задача с параметрами
             def)
                 need_variant "$3"
@@ -680,7 +686,7 @@ case "$1" in
                 t=1; [ "$3" = 22 ] && t=2
                 PGDATABASE=${LR4_BASE:-base} run "tasks/v$3_task$t.sql" "$4" "$5" "$6"
                 ;;
-            *) echo "ОШИБКА: ./h lr4 all|base|tasks|dump1|dump2|dump3|def"; exit 1 ;;
+            *) echo "ОШИБКА: ./h lr4 all|base|tasks|dump1|dump2|dump3|dumpn|def"; exit 1 ;;
         esac
         ;;
 
