@@ -433,6 +433,8 @@ $Help.lr4 = @'
   --- защита ЛР4: удалить базу и восстановить из архива, задача варианта (lab4/def_restore.bat) ---
   ./help lr4 drop [база]     - удалить базу (по умолч. base): DROP DATABASE ... WITH (FORCE)  [lab4/drop.bat]
                                          пример: ./help lr4 drop      ./help lr4 drop base
+  ./help lr4 restore N [база] - восстановить базу из N-томного rar-архива: N=1 - base_rar.rar, N>=2 - base_rarM.part1..N.rar  [lab4/restore.bat]
+                                         пример: ./help lr4 restore 1      ./help lr4 restore 3      (архив из N томов: ./help lr4 dumpn N)
   ./help lr4 def 20 [дата1 дата2 [категория]] - в.20: DROP base, восстановление из однотомного base_rar.rar, задача 1  [lab4/def_restore.bat, tasks/v20_task1.sql]
                                          пример: ./help lr4 def 20      ./help lr4 def 20 21.08.2020 20.08.2023 мебель
   ./help lr4 def 22 [год1 год2 [время года]] - в.22: DROP base, восстановление из многотомного base_rarM.part*.rar, задача 2  [lab4/def_restore.bat, tasks/v22_task2.sql]
@@ -789,6 +791,11 @@ switch ($A[0]) {
                 Bat 'lab4/drop.bat' @() 'cp1251'
                 if ($script:ExitCode -ne 0) { exit 1 }
             }
+            'restore' {
+                if ($A[3]) { $env:LR4_BASE = $A[3] }
+                Bat 'lab4/restore.bat' @($A[2]) 'cp1251'
+                if ($script:ExitCode -ne 0) { exit 1 }
+            }
             # защита ЛР4: восстановление базы из архива варианта, затем задача с параметрами
             'def' {
                 $v = $A[2]
@@ -803,7 +810,7 @@ switch ($A[0]) {
                 Run "tasks/v$($v)_task$t.sql" $A[3] $A[4] $A[5]
                 $env:PGDATABASE = $db
             }
-            default { Say 'ОШИБКА: ./help lr4 all|base|tasks|dump1|dump2|dump3|dumpn|drop|def'; exit 1 }
+            default { Say 'ОШИБКА: ./help lr4 all|base|tasks|dump1|dump2|dump3|dumpn|drop|restore|def'; exit 1 }
         }
     }
 

@@ -288,6 +288,8 @@ help_lr4() {
     echo "  --- защита ЛР4: удалить базу и восстановить из архива, задача варианта (lab4/def_restore.bat) ---"
     echo "  ./h lr4 drop [база]     - удалить базу (по умолч. base): DROP DATABASE ... WITH (FORCE)  [lab4/drop.bat]"
     echo "                                         пример: ./h lr4 drop      ./h lr4 drop base"
+    echo "  ./h lr4 restore N [база] - восстановить базу из N-томного rar-архива: N=1 - base_rar.rar, N>=2 - base_rarM.part1..N.rar  [lab4/restore.bat]"
+    echo "                                         пример: ./h lr4 restore 1      ./h lr4 restore 3      (архив из N томов: ./h lr4 dumpn N)"
     echo "  ./h lr4 def 20 [дата1 дата2 [категория]] - в.20: DROP base, восстановление из однотомного base_rar.rar, задача 1  [lab4/def_restore.bat, tasks/v20_task1.sql]"
     echo "                                         пример: ./h lr4 def 20      ./h lr4 def 20 21.08.2020 20.08.2023 мебель"
     echo "  ./h lr4 def 22 [год1 год2 [время года]] - в.22: DROP base, восстановление из многотомного base_rarM.part*.rar, задача 2  [lab4/def_restore.bat, tasks/v22_task2.sql]"
@@ -685,6 +687,11 @@ case "$1" in
                 bat lab4/drop.bat 2>&1 | perl helper/fixenc.pl
                 exit "${PIPESTATUS[0]}"
                 ;;
+            restore)
+                [ -n "$4" ] && export LR4_BASE="$4"
+                bat lab4/restore.bat "$3" 2>&1 | perl helper/fixenc.pl
+                exit "${PIPESTATUS[0]}"
+                ;;
             # защита ЛР4: восстановление базы из архива варианта, затем задача с параметрами
             def)
                 need_variant "$3"
@@ -693,7 +700,7 @@ case "$1" in
                 t=1; [ "$3" = 22 ] && t=2
                 PGDATABASE=${LR4_BASE:-base} run "tasks/v$3_task$t.sql" "$4" "$5" "$6"
                 ;;
-            *) echo "ОШИБКА: ./h lr4 all|base|tasks|dump1|dump2|dump3|dumpn|drop|def"; exit 1 ;;
+            *) echo "ОШИБКА: ./h lr4 all|base|tasks|dump1|dump2|dump3|dumpn|drop|restore|def"; exit 1 ;;
         esac
         ;;
 
