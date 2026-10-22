@@ -3,7 +3,8 @@ REM def_restore.bat <20|22> [N] - защита ЛР4: удаление базы 
 REM из архива (restore.bat N):
 REM   в.20 - из однотомного rar-архива base_rar.rar (создаёт dump-2.bat),
 REM   в.22 - из многотомного rar-архива base_rarM.part*.rar (создают dump-3.bat, dump-n.bat N);
-REM          N - число томов, по умолчанию - сколько томов в каталоге копий
+REM          N - любое число томов от 2, по умолчанию - сколько томов в каталоге копий;
+REM          если архива из N томов нет, копия перепаковывается в N томов (arc-n.bat)
 REM затем прикладная задача варианта в восстановленной базе:
 REM   в.20 - задача 1 (tasks\v20_task1.sql), в.22 - задача 2 (tasks\v22_task2.sql)
 REM LR4_DEF_NOTASK=1 - задачу не решать (./h lr4 def и ./help lr4 def решают её сами,
@@ -21,9 +22,14 @@ IF "%V%"=="20" IF NOT EXIST "%WORK%\base_rar.rar" (ECHO ОШИБКА: нет а�
 IF "%V%"=="20" GOTO run
 SET C=0
 FOR %%f IN ("%WORK%\base_rarM.part*.rar") DO SET /A C+=1
-IF "%N%"=="" SET "N=%C%"
-IF %C% LSS 2 (ECHO ОШИБКА: нет многотомного архива %WORK%\base_rarM.part*.rar - создайте копию: ./h lr4 dumpn 3 & EXIT /B 1)
-IF NOT "%C%"=="%N%" (ECHO ОШИБКА: архив base_rarM состоит из %C% томов, а задано %N% - создайте архив: ./h lr4 dumpn %N% & EXIT /B 1)
+IF "%N%"=="" IF %C% GEQ 2 SET "N=%C%"
+IF "%N%"=="" SET N=3
+SET "NN="
+FOR /F "delims=0123456789" %%c IN ("%N%.") DO SET "NN=%%c"
+IF NOT "%NN%"=="." (ECHO ОШИБКА: число томов N - целое от 2 & EXIT /B 1)
+IF %N% LSS 2 (ECHO ОШИБКА: число томов N - целое от 2 & EXIT /B 1)
+CALL "%~dp0arc-n.bat" %N%
+IF ERRORLEVEL 1 EXIT /B 1
 
 :run
 IF "%N%"=="1" (SET "KIND=однотомного") ELSE (SET "KIND=%N%-томного")
