@@ -70,3 +70,8 @@ lr7 2|0|date date num goods|[D1 D2 alpha [G]]
 lr8 build|0|cs|[файл.cs]
 lr8 20|0|date date cat|[D1 D2 [категория]]
 lr8 22|0|date date prov|[D1 D2 [поставщик]]
+
+# ---------- ЛР5: аналоги функций (отдельные DLL vNNa.dll) ----------
+lr5a build|1|variant text|20|22 [каталог]
+lr5a 20|0|text|[каталог]
+lr5a 22|0|text|[каталог]

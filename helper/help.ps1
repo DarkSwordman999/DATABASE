@@ -447,7 +447,14 @@ $Help.lr5 = @'
                                          пример: ./help lr5 build 20 D:/PG_DLL      ./help lr5 build 22 D:/PG_DLL
   ./help lr5 20|22 [каталог]   - регистрация функций из каталога (по умолч. D:/PG_DLL) и демонстрация на таблице T  [lab5/vNN_test.sql]
                                          пример: ./help lr5 20 D:/PG_DLL      ./help lr5 22 D:/PG_DLL
+
+  --- аналоги функций (отдельные DLL v20a.dll / v22a.dll, исходные не меняются) ---
+  ./help lr5a build 20|22 [каталог] - сборка vNNa.dll (аналог) в каталог (по умолч. D:\PG_DLL)  [lab5/build_a.bat]
+                                         пример: ./help lr5a build 20 D:/PG_DLL      ./help lr5a build 22 D:/PG_DLL
+  ./help lr5a 20|22 [каталог]   - регистрация аналогов f2a (в.20) / f1a (в.22) и демонстрация на таблице T  [lab5/vNNa_test.sql]
+                                         пример: ./help lr5a 20      ./help lr5a 22 D:/PG_DLL
 '@
+
 $Help.lr6 = @'
 ================== ЛР6: КОПИРОВАНИЕ В MS SQL SERVER ==================
   ./help lr6 setup             - проверка сервера (база NEW1, таблица temp1)  [lab6/s_TCP.bat + lab6/SETUP/*]
@@ -823,6 +830,14 @@ switch ($A[0]) {
         }
     }
 
+    # ------------------------------ ЛР5: АНАЛОГИ функций ------------------------------
+    'lr5a' {
+        switch ($A[1]) {
+            'build' { Need-Variant $A[2]; Bat 'lab5/build_a.bat' @($A[2], ($A[3] -replace '/', '\')) 'cp866' }
+            { $_ -in '20', '22' } { Run "lab5/v$($A[1])a_test.sql" $A[2] }
+            default { Say 'ОШИБКА: ./help lr5a build 20|22  или  ./help lr5a 20|22'; exit 1 }
+        }
+    }
     # ------------------------------ ЛР6 ------------------------------
     'lr6' {
         switch ($A[1]) {

@@ -1,4 +1,4 @@
-#!/bin/bash
+﻿#!/bin/bash
 # =====================================================================
 #  h - запуск задач и лабораторных работ ПАБД (база SALES), варианты 20 и 22
 #  Работает в Git Bash под Windows из корня проекта: ./h <команда> [параметры]
@@ -10,7 +10,12 @@ export PGHOST=${PGHOST:-localhost}
 export PGPORT=${PGPORT:-5432}
 export PGUSER=${PGUSER:-postgres}
 export PGDATABASE=${PGDATABASE:-sales}
-export PGCLIENTENCODING=UTF8
+expor
+    echo "  --- аналоги функций (отдельные DLL v20a.dll / v22a.dll, исходные не меняются) ---"
+    echo "  ./h lr5a build 20|22 [каталог] - сборка vNNa.dll (аналог) в каталог (по умолч. D:\\PG_DLL)  [lab5/build_a.bat]"
+    echo "                                         пример: ./h lr5a build 20 D:/PG_DLL      ./h lr5a build 22 D:/PG_DLL"
+    echo "  ./h lr5a 20|22 [каталог]   - регистрация аналогов f2a (в.20) / f1a (в.22) и демонстрация на таблице T  [lab5/vNNa_test.sql]"
+    echo "                                         пример: ./h lr5a 20      ./h lr5a 22 D:/PG_DLL"t PGCLIENTENCODING=UTF8
 export MSYS_NO_PATHCONV=1
 
 # psql-сценарий с параметрами arg1..arg3 (как s.bat): параметры передаются через stdin
@@ -713,6 +718,14 @@ case "$1" in
         esac
         ;;
 
+    # ------------------------------ ЛР5: АНАЛОГИ ------------------------------
+    lr5a)
+        case "$2" in
+            build) need_variant "$3"; bat lab5/build_a.bat "$3" "${4:+$(cygpath -w "$4")}" 2>&1 | FIXENC_CP=cp866 perl helper/fixenc.pl ;;
+            20|22) run "lab5/v$2a_test.sql" "$3" ;;
+            *) echo "ОШИБКА: ./h lr5a build 20|22  или  ./h lr5a 20|22"; exit 1 ;;
+        esac
+        ;;
     # ------------------------------ ЛР6 ------------------------------
     lr6)
         case "$2" in
