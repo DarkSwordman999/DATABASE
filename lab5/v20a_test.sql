@@ -1,5 +1,5 @@
 ﻿-- ЛР5, вариант 20, АНАЛОГИ функций:
---   f2a(varchar) -> varchar  - ALLTRIM + квадратные скобки, на C (v20a.dll!f2a_brackets)
+--   f2a(varchar) -> varchar  - ALLTRIM + ФИГУРНЫЕ скобки { }, на C (v20a.dll!f2a_brackets)
 --   v20_alltrim   - исходная функция из v20.dll, используется как есть (не переписывается)
 -- Сборка:  lab5\build_a.bat 20   (-> D:\PG_DLL\v20a.dll)
 -- Запуск:  ./help lr5a 20 [каталог_dll]   s.bat lab5\v20a_test.sql [каталог_dll]
@@ -29,11 +29,13 @@ INSERT INTO t_lr5_v20a VALUES
   (4, -0.5,    E' \t \t '),
   (5,  NULL,   NULL);
 
-\echo '--- Аналог f2a на таблице T (скобки ставит C) ---'
+\echo '--- Аналог f2a на таблице T (скобки { } ставит C) ---'
 SELECT n,
        '[' || s || ']'                          AS "исходная s",
+       v20_alltrim(s)                           AS "v20_alltrim",
        f2a(s)                                   AS "f2a(s)",
-       f2a(s) = '[' || btrim(s, E' \t') || ']'  AS "= [btrim]"
+       f2a(s) = '{' || v20_alltrim(s) || '}'    AS "f2a = {v20_alltrim}",
+       f2a(s) = '{' || btrim(s, E' \t') || '}'  AS "f2a = {btrim}"
   FROM t_lr5_v20a
  ORDER BY n;
 

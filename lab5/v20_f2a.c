@@ -1,5 +1,5 @@
 ﻿/*
- * ЛР5, вариант 20: аналог f2a - ALLTRIM + квадратные скобки, всё на C.
+ * ЛР5, вариант 20: аналог f2a - ALLTRIM + фигурные скобки { }, всё на C.
  * Отдельная DLL v20a.dll (свой PG_MODULE_MAGIC); v20.dll не трогается.
  * Пробел и tab - однобайтовые, байты UTF-8 >= 0x80, побайтовый просмотр корректен.
  */
@@ -38,10 +38,10 @@ f2a_brackets(PG_FUNCTION_ARGS)
     core = end - begin;
 
     buf = (char *) palloc(core + 2);
-    buf[0] = '[';
+    buf[0] = '{';
     if (core > 0)
         memcpy(buf + 1, s + begin, core);
-    buf[core + 1] = ']';
+    buf[core + 1] = '}';
 
     res = cstring_to_text_with_len(buf, core + 2);
     pfree(buf);
