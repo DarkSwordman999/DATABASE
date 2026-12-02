@@ -158,8 +158,9 @@ function Param-Error([string]$type, [string]$v) {
     elseif ($type -eq 'int') { if ($v -cnotmatch '^[1-9][0-9]*$') { return 'нужно целое число больше 0' } }
     elseif ($type -eq 'n')   { if ($v -cnotmatch '^[0-9]+$') { return 'нужно целое число (0 и больше)' } }
     elseif ($type.EndsWith('#')) { if ($v -cnotmatch '^[0-9]+$') { return 'нужен код - целое число' } }
-    elseif ($type -eq 'num') {
-        if ($v -cnotmatch '^[0-9]+(\.[0-9]+)?$') { return 'нужно число, дробная часть через точку (например 8.5)' }
+    elseif ($type -in 'num', 'signednum') {
+        $pattern = if ($type -eq 'signednum') { '^-?[0-9]+(\.[0-9]+)?$' } else { '^[0-9]+(\.[0-9]+)?$' }
+        if ($v -cnotmatch $pattern) { return 'нужно число, дробная часть через точку (например 8.5)' }
     }
     elseif ($type -eq 'year') { if ($v -cnotmatch '^(19|20)[0-9]{2}$') { return 'нужен год ГГГГ (например 2019)' } }
     elseif ($type -eq 'date') {
@@ -466,11 +467,11 @@ $Help.lr6 = @'
                                          пример: ./help lr6 v20 1 21.08.2020 20.08.2023 мебель      ./help lr6 v20 2 2019 2023 пн
                                                  ./help lr6 v22 1 01.07.2019 30.06.2023 "ООО Турман"      ./help lr6 v22 2 2018 2022 зима
   ./help lr6 console           - консоль sqlcmd  [lab6/s0.bat]
-  ./help lr6 def 20      - в.20: выполнить защиту целиком (удаление, выгрузка, загрузка)  [lab6/def/def_z_all.bat]
-  ./help lr6 def drop    - удалить таблицу КАТЕГОРИЯ в MS SQL Server  [lab6/def/def_z1_drop.bat]
-  ./help lr6 def dump    - выгрузить структуру и данные из PostgreSQL с актом времени  [lab6/def/def_z2_dump.bat]
-  ./help lr6 def create  - создать и заполнить КАТЕГОРИЯ, вывести данные и сверить число строк  [lab6/def/def_z3_create.bat]
-  ./help lr6 def count   - показать число строк в PostgreSQL и MS SQL Server  [lab6/def/def_z3_count.bat]
+  ./help lr6 def 20|22   - выполнить все этапы (20: КАТЕГОРИЯ, 22: КЛИЕНТ)  [lab6/def/def_z_all.bat]
+  ./help lr6 def drop [20|22] - удалить таблицу варианта в MS SQL Server  [lab6/def/def_z1_drop.bat]
+  ./help lr6 def dump [20|22] - выгрузить структуру и данные из PostgreSQL с актом времени  [lab6/def/def_z2_dump.bat]
+  ./help lr6 def create [20|22] - создать и заполнить таблицу, вывести данные и число строк  [lab6/def/def_z3_create.bat]
+  ./help lr6 def count [20|22] - показать число строк в PostgreSQL и MS SQL Server  [lab6/def/def_z3_count.bat]
   ./help lr6 def restore - перекопировать все таблицы из PostgreSQL в MS SQL Server  [lab6/def/def_restore.bat]
 '@
 $Help.lr7 = @'
@@ -480,6 +481,7 @@ $Help.lr7 = @'
                                          пример: ./help lr7 1 01.01.2021 30.06.2021 8.5 10.5 Андрей
   ./help lr7 2 [D1 D2 alpha [G]] - затраты на хранение (G - товар)  [lab7/calculate2.sql]
                                          пример: ./help lr7 2 01.01.2021 30.06.2021 0.5 плащ
+  ./help lr7 def 20|22         - в.20: граничные значения P и M; в.22: ошибки при отрицательных P и M  [lab7/def_bonus.bat]
 '@
 $Help.lr8 = @'
 ================== ЛР8: ПРОГРАММЫ С ДАННЫМИ MS SQL SERVER ==================
@@ -512,7 +514,7 @@ function Show-Short {
   ./help short lr4       - ЛР4: резервное копирование и защита ЛР4 (lr4 ..., lr4 def ...)
   ./help short lr5       - ЛР5: функции на C (lr5 ...)
   ./help short lr6       - ЛР6: копирование в MS SQL Server и защита ЛР6 (lr6 ..., lr6 def ...)
-  ./help short lr7       - ЛР7: представления и функции MS SQL Server (lr7 ...)
+  ./help short lr7       - ЛР7: представления, функции и защита ЛР7 (lr7 ..., lr7 def ...)
   ./help short lr8       - ЛР8: программы с данными MS SQL Server (lr8 ...)
   ./help short taxi      - база SALES: аналоги команд TAXI-db (01 ... 204)  [helper/menu.txt]
   ./help short sql       - запуск SQL-файлов, консоль psql, отчёты, дерево проекта (файл.sql, psql, reports, tree)
@@ -864,6 +866,7 @@ switch ($A[0]) {
             'def' {
                 $files = @{
                     '20' = 'def_z_all'
+                    '22' = 'def_z_all'
                     'drop' = 'def_z1_drop'
                     'dump' = 'def_z2_dump'
                     'create' = 'def_z3_create'
@@ -871,8 +874,9 @@ switch ($A[0]) {
                     'restore' = 'def_restore'
                 }
                 $file = $files[[string]$A[2]]
-                if (!$file) { Say 'ОШИБКА: ./help lr6 def 20|drop|dump|create|count|restore'; exit 1 }
-                Bat "lab6/def/$file.bat" @() 'cp1251'
+                if (!$file) { Say 'ОШИБКА: ./help lr6 def 20|22|drop|dump|create|count|restore'; exit 1 }
+                $variant = if ($A[2] -in '20', '22') { $A[2] } elseif ($A[3]) { $A[3] } else { '20' }
+                Bat "lab6/def/$file.bat" @($variant) 'cp1251'
                 exit $script:ExitCode
             }
             default    { Say 'ОШИБКА: ./help lr6 setup|sel2|createdb|copy|disp|v20|v22|console|def'; exit 1 }
@@ -883,9 +887,17 @@ switch ($A[0]) {
     'lr7' {
         switch ($A[1]) {
             'create' { Bat 'lab7/s.bat' @('lab7\create_objects.sql') }
-            '1'      { Bat 'lab7/s.bat' @('lab7\calculate1.sql', $A[2], $A[3], $A[4], $A[5], $A[6]) }
+            '1' {
+                Bat 'lab7/s.bat' @('lab7\calculate1.sql', $A[2], $A[3], $A[4], $A[5], $A[6])
+                exit $script:ExitCode
+            }
             '2'      { Bat 'lab7/s.bat' @('lab7\calculate2.sql', $A[2], $A[3], $A[4], $A[5]) }
-            default  { Say 'ОШИБКА: ./help lr7 create|1|2'; exit 1 }
+            'def' {
+                Need-Variant $A[2]
+                Bat 'lab7/def_bonus.bat' @($A[2]) 'cp1251'
+                exit $script:ExitCode
+            }
+            default  { Say 'ОШИБКА: ./help lr7 create|1|2|def'; exit 1 }
         }
     }
 
