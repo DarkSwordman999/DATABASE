@@ -3,7 +3,7 @@
 # Команда без строки здесь не проверяется (lr2 def - big_db_indexes/def_check_args.sql, tree, lr1 client, reports,
 # файл.sql). Параметров больше, чем типов, - ошибка; пустой параметр ("") - значение по умолчанию.
 # Типы (формат проверяет обёртка):
-#   variant - 20|22;  int - целое > 0;  n - целое >= 0;  num - число (8.5);  year - год ГГГГ;
+#   variant - 20|22;  int - целое > 0;  n - целое >= 0;  num - число (8.5); signednum - со знаком минус;  year - год ГГГГ;
 #   date - дата ДД.ММ.ГГГГ;  dow - пн..вс;  season - зима|весна|лето|осень;  idx - btree|hash;
 #   one - 1;  size - размер тома rar (8k, 10k, 1m);  cs - файл .cs в lab8/v20;  text - любой
 #   (две даты/два года подряд: первый не позже второго)
@@ -61,17 +61,20 @@ lr6 copy|0||
 lr6 disp|0||
 lr6 console|0||
 lr6 def 20|0||
-lr6 def drop|0||
-lr6 def dump|0||
-lr6 def create|0||
-lr6 def count|0||
+lr6 def 22|0||
+lr6 def drop|0|variant|[20 или 22]
+lr6 def dump|0|variant|[20 или 22]
+lr6 def create|0|variant|[20 или 22]
+lr6 def count|0|variant|[20 или 22]
 lr6 def restore|0||
 lr6 v20 1|0|date date cat|[дата1 дата2 [категория]]
 lr6 v20 2|0|year year dow|[год1 год2 [день недели]]
 lr6 v22 1|0|date date prov|[дата1 дата2 [поставщик]]
 lr6 v22 2|0|year year season|[год1 год2 [время года]]
 lr7 create|0||
-lr7 1|0|date date num num emp|[D1 D2 P M [N]]
+lr7 def 20|0||
+lr7 def 22|0||
+lr7 1|0|date date signednum signednum emp|[D1 D2 P M [N]]
 lr7 2|0|date date num goods|[D1 D2 alpha [G]]
 lr8 build|0|cs|[файл.cs]
 lr8 20|0|date date cat|[D1 D2 [категория]]
