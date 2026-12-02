@@ -5,4 +5,4 @@ REM sqlcmd не принимает пустые значения -v, поэто�
 REM который сценарий отбрасывает: SUBSTRING(N'$(arg1)', 2, 100).
 CHCP 65001 >NUL
 CALL "%~dp0config.bat"
-"%SQLCMDBIN%\sqlcmd.exe" %MSSQL% -d SALES -f 65001 -W -s " " -v arg1="#%~2" arg2="#%~3" arg3="#%~4" arg4="#%~5" arg5="#%~6" -i "%~1"
+"%SQLCMDBIN%\sqlcmd.exe" %MSSQL% -b -d SALES -f 65001 -W -s " " -v arg1="#%~2" arg2="#%~3" arg3="#%~4" arg4="#%~5" arg5="#%~6" -i "%~1"
