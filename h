@@ -10,12 +10,7 @@ export PGHOST=${PGHOST:-localhost}
 export PGPORT=${PGPORT:-5432}
 export PGUSER=${PGUSER:-postgres}
 export PGDATABASE=${PGDATABASE:-sales}
-expor
-    echo "  --- аналоги функций (отдельные DLL v20a.dll / v22a.dll, исходные не меняются) ---"
-    echo "  ./h lr5a build 20|22 [каталог] - сборка vNNa.dll (аналог) в каталог (по умолч. D:\\PG_DLL)  [lab5/build_a.bat]"
-    echo "                                         пример: ./h lr5a build 20 D:/PG_DLL      ./h lr5a build 22 D:/PG_DLL"
-    echo "  ./h lr5a 20|22 [каталог]   - регистрация аналогов f2a (в.20) / f1a (в.22) и демонстрация на таблице T  [lab5/vNNa_test.sql]"
-    echo "                                         пример: ./h lr5a 20      ./h lr5a 22 D:/PG_DLL"t PGCLIENTENCODING=UTF8
+export PGCLIENTENCODING=UTF8
 export MSYS_NO_PATHCONV=1
 
 # psql-сценарий с параметрами arg1..arg3 (как s.bat): параметры передаются через stdin
@@ -308,6 +303,11 @@ help_lr5() {
     echo "                                         пример: ./h lr5 build 20 D:/PG_DLL      ./h lr5 build 22 D:/PG_DLL"
     echo "  ./h lr5 20|22 [каталог]   - регистрация функций из каталога (по умолч. D:/PG_DLL) и демонстрация на таблице T  [lab5/vNN_test.sql]"
     echo "                                         пример: ./h lr5 20 D:/PG_DLL      ./h lr5 22 D:/PG_DLL"
+    echo "  --- аналоги функций (отдельные DLL v20a.dll / v22a.dll, исходные не меняются) ---"
+    echo "  ./h lr5a build 20|22 [каталог] - сборка vNNa.dll (аналог) в каталог (по умолч. D:\\PG_DLL)  [lab5/build_a.bat]"
+    echo "                                         пример: ./h lr5a build 20 D:/PG_DLL      ./h lr5a build 22 D:/PG_DLL"
+    echo "  ./h lr5a 20|22 [каталог]   - регистрация аналогов f2a (в.20) / f1a (в.22) и демонстрация на таблице T  [lab5/vNNa_test.sql]"
+    echo "                                         пример: ./h lr5a 20      ./h lr5a 22 D:/PG_DLL"
 }
 
 help_lr6() {
@@ -321,6 +321,12 @@ help_lr6() {
     echo "                                         пример: ./h lr6 v20 1 21.08.2020 20.08.2023 мебель      ./h lr6 v20 2 2019 2023 пн"
     echo "                                                 ./h lr6 v22 1 01.07.2019 30.06.2023 \"ООО Турман\"      ./h lr6 v22 2 2018 2022 зима"
     echo "  ./h lr6 console           - консоль sqlcmd  [lab6/s0.bat]"
+    echo "  ./h lr6 def 20      - в.20: выполнить защиту целиком (удаление, выгрузка, загрузка)  [lab6/def/def_z_all.bat]"
+    echo "  ./h lr6 def drop    - удалить таблицу КАТЕГОРИЯ в MS SQL Server  [lab6/def/def_z1_drop.bat]"
+    echo "  ./h lr6 def dump    - выгрузить структуру и данные из PostgreSQL с актом времени  [lab6/def/def_z2_dump.bat]"
+    echo "  ./h lr6 def create  - создать и заполнить КАТЕГОРИЯ, вывести данные и сверить число строк  [lab6/def/def_z3_create.bat]"
+    echo "  ./h lr6 def count   - показать число строк в PostgreSQL и MS SQL Server  [lab6/def/def_z3_count.bat]"
+    echo "  ./h lr6 def restore - перекопировать все таблицы из PostgreSQL в MS SQL Server  [lab6/def/def_restore.bat]"
 }
 
 help_lr7() {
@@ -394,7 +400,7 @@ show_short() {
     echo "  ./h short lr3       - ЛР3: пользовательские типы и защита ЛР3 (lr3 ..., lr3 def ...)"
     echo "  ./h short lr4       - ЛР4: резервное копирование и защита ЛР4 (lr4 ..., lr4 def ...)"
     echo "  ./h short lr5       - ЛР5: функции на C (lr5 ...)"
-    echo "  ./h short lr6       - ЛР6: копирование в MS SQL Server (lr6 ...)"
+    echo "  ./h short lr6       - ЛР6: копирование в MS SQL Server и защита ЛР6 (lr6 ..., lr6 def ...)"
     echo "  ./h short lr7       - ЛР7: представления и функции MS SQL Server (lr7 ...)"
     echo "  ./h short lr8       - ЛР8: программы с данными MS SQL Server (lr8 ...)"
     echo "  ./h short taxi      - база SALES: аналоги команд TAXI-db (01 ... 204)  [helper/menu.txt]"
@@ -743,7 +749,20 @@ case "$1" in
                 bat lab6/s.bat "lab6\\tasks\\$2_task$3.sql" "$4" "$5" "$6"
                 ;;
             console)  bat lab6/s0.bat ;;
-            *) echo "ОШИБКА: ./h lr6 setup|sel2|createdb|copy|disp|v20|v22|console"; exit 1 ;;
+            def)
+                case "$3" in
+                    20) file=def_z_all ;;
+                    drop) file=def_z1_drop ;;
+                    dump) file=def_z2_dump ;;
+                    create) file=def_z3_create ;;
+                    count) file=def_z3_count ;;
+                    restore) file=def_restore ;;
+                    *) echo "ОШИБКА: ./h lr6 def 20|drop|dump|create|count|restore"; exit 1 ;;
+                esac
+                bat "lab6/def/$file.bat" 2>&1 | perl helper/fixenc.pl
+                exit "${PIPESTATUS[0]}"
+                ;;
+            *) echo "ОШИБКА: ./h lr6 setup|sel2|createdb|copy|disp|v20|v22|console|def"; exit 1 ;;
         esac
         ;;
 
