@@ -9,6 +9,7 @@ lab4/work/
 lab6/COPY/d_*.txt
 lab6/COPY/cr_*.txt
 lab6/COPY/*.exe
+lab6/def/work/
 # программа ЛР8 (собирается lab8/v20/cs.bat)
 lab8/v20/*.exe
 __pycache__/
