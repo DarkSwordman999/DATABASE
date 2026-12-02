@@ -466,6 +466,12 @@ $Help.lr6 = @'
                                          пример: ./help lr6 v20 1 21.08.2020 20.08.2023 мебель      ./help lr6 v20 2 2019 2023 пн
                                                  ./help lr6 v22 1 01.07.2019 30.06.2023 "ООО Турман"      ./help lr6 v22 2 2018 2022 зима
   ./help lr6 console           - консоль sqlcmd  [lab6/s0.bat]
+  ./help lr6 def 20      - в.20: выполнить защиту целиком (удаление, выгрузка, загрузка)  [lab6/def/def_z_all.bat]
+  ./help lr6 def drop    - удалить таблицу КАТЕГОРИЯ в MS SQL Server  [lab6/def/def_z1_drop.bat]
+  ./help lr6 def dump    - выгрузить структуру и данные из PostgreSQL с актом времени  [lab6/def/def_z2_dump.bat]
+  ./help lr6 def create  - создать и заполнить КАТЕГОРИЯ, вывести данные и сверить число строк  [lab6/def/def_z3_create.bat]
+  ./help lr6 def count   - показать число строк в PostgreSQL и MS SQL Server  [lab6/def/def_z3_count.bat]
+  ./help lr6 def restore - перекопировать все таблицы из PostgreSQL в MS SQL Server  [lab6/def/def_restore.bat]
 '@
 $Help.lr7 = @'
 ================== ЛР7: ПРЕДСТАВЛЕНИЯ И ФУНКЦИИ MS SQL SERVER ==================
@@ -505,7 +511,7 @@ function Show-Short {
   ./help short lr3       - ЛР3: пользовательские типы и защита ЛР3 (lr3 ..., lr3 def ...)
   ./help short lr4       - ЛР4: резервное копирование и защита ЛР4 (lr4 ..., lr4 def ...)
   ./help short lr5       - ЛР5: функции на C (lr5 ...)
-  ./help short lr6       - ЛР6: копирование в MS SQL Server (lr6 ...)
+  ./help short lr6       - ЛР6: копирование в MS SQL Server и защита ЛР6 (lr6 ..., lr6 def ...)
   ./help short lr7       - ЛР7: представления и функции MS SQL Server (lr7 ...)
   ./help short lr8       - ЛР8: программы с данными MS SQL Server (lr8 ...)
   ./help short taxi      - база SALES: аналоги команд TAXI-db (01 ... 204)  [helper/menu.txt]
@@ -855,7 +861,21 @@ switch ($A[0]) {
                 Bat 'lab6/s.bat' @("lab6\tasks\$($A[1])_task$($A[2]).sql", $A[3], $A[4], $A[5])
             }
             'console'  { & .\lab6\s0.bat }
-            default    { Say 'ОШИБКА: ./help lr6 setup|sel2|createdb|copy|disp|v20|v22|console'; exit 1 }
+            'def' {
+                $files = @{
+                    '20' = 'def_z_all'
+                    'drop' = 'def_z1_drop'
+                    'dump' = 'def_z2_dump'
+                    'create' = 'def_z3_create'
+                    'count' = 'def_z3_count'
+                    'restore' = 'def_restore'
+                }
+                $file = $files[[string]$A[2]]
+                if (!$file) { Say 'ОШИБКА: ./help lr6 def 20|drop|dump|create|count|restore'; exit 1 }
+                Bat "lab6/def/$file.bat" @() 'cp1251'
+                exit $script:ExitCode
+            }
+            default    { Say 'ОШИБКА: ./help lr6 setup|sel2|createdb|copy|disp|v20|v22|console|def'; exit 1 }
         }
     }
 
