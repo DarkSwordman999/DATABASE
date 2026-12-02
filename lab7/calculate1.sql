@@ -9,9 +9,17 @@
 SET NOCOUNT ON;
 DECLARE @D1 date          = CONVERT(date, COALESCE(NULLIF(SUBSTRING(N'$(arg1)', 2, 100), N''), N'01.01.2021'), 104);
 DECLARE @D2 date          = CONVERT(date, COALESCE(NULLIF(SUBSTRING(N'$(arg2)', 2, 100), N''), N'30.06.2021'), 104);
-DECLARE @P  decimal(9,4)  = CAST(COALESCE(NULLIF(SUBSTRING(N'$(arg3)', 2, 100), N''), N'8.5')  AS decimal(9,4));
-DECLARE @M  decimal(9,4)  = CAST(COALESCE(NULLIF(SUBSTRING(N'$(arg4)', 2, 100), N''), N'10.5') AS decimal(9,4));
+DECLARE @InputP decimal(38,28) = CAST(COALESCE(NULLIF(SUBSTRING(N'$(arg3)', 2, 100), N''), N'8.5')  AS decimal(38,28));
+DECLARE @InputM decimal(38,28) = CAST(COALESCE(NULLIF(SUBSTRING(N'$(arg4)', 2, 100), N''), N'10.5') AS decimal(38,28));
 DECLARE @N  nvarchar(20)  = NULLIF(SUBSTRING(N'$(arg5)', 2, 100), N'');
+
+IF @InputP < 0 OR @InputP > 100
+    THROW 50001, N'Доля выручки на премию P должна быть от 0 до 100 процентов.', 1;
+IF @InputM < 0
+    THROW 50002, N'Превышение премии старшего M должно быть неотрицательным.', 1;
+
+DECLARE @P decimal(9,4) = @InputP;
+DECLARE @M decimal(9,4) = @InputM;
 
 PRINT N'=== ЛР7 / Задача 1: премия сотрудников ===';
 PRINT N'D1 = ' + CONVERT(nvarchar(10), @D1, 104) + N',  D2 = ' + CONVERT(nvarchar(10), @D2, 104)
