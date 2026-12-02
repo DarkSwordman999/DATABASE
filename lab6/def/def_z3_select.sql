@@ -1,6 +1,6 @@
-USE SALES;
+USE [SALES];
 GO
-SELECT * FROM dbo.КАТЕГОРИЯ ORDER BY код;
-GO
-SELECT COUNT(*) AS [строк_в_MS_SQL] FROM dbo.КАТЕГОРИЯ;
+BULK INSERT dbo.[$(DEF_TABLE)] FROM '$(DEF_WORK)\d_$(DEF_TABLE).txt'
+  WITH (FIELDTERMINATOR = '\t', ROWTERMINATOR = '\n', CODEPAGE = '1251');
+SELECT * FROM dbo.[$(DEF_TABLE)] ORDER BY код;
 GO
