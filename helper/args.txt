@@ -60,6 +60,12 @@ lr6 createdb|0||
 lr6 copy|0||
 lr6 disp|0||
 lr6 console|0||
+lr6 def 20|0||
+lr6 def drop|0||
+lr6 def dump|0||
+lr6 def create|0||
+lr6 def count|0||
+lr6 def restore|0||
 lr6 v20 1|0|date date cat|[дата1 дата2 [категория]]
 lr6 v20 2|0|year year dow|[год1 год2 [день недели]]
 lr6 v22 1|0|date date prov|[дата1 дата2 [поставщик]]
