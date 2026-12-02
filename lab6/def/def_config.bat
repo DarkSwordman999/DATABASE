@@ -1,8 +1,11 @@
 @echo off
-rem def_config.bat - настройки защиты ЛР6, вариант 20
-rem Таблица-справочник варианта 20 (*) = КАТЕГОРИЯ
+chcp 65001 >nul
 set "DEF_TABLE=КАТЕГОРИЯ"
-set "DEF_DB=SALES"
+if "%~1"=="22" set "DEF_TABLE=КЛИЕНТ"
+if not "%~1"=="" if not "%~1"=="20" if not "%~1"=="22" (
+    echo ОШИБКА: укажите вариант 20 или 22.
+    exit /b 1
+)
 set "DEF_WORK=%~dp0work"
-if not exist "%DEF_WORK%" mkdir "%DEF_WORK%"
-exit /b 0
+if not exist "%DEF_WORK%" mkdir "%DEF_WORK%" || exit /b 1
+call "%~dp0..\config.bat"
