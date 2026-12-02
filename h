@@ -1,4 +1,4 @@
-﻿#!/bin/bash
+#!/bin/bash
 # =====================================================================
 #  h - запуск задач и лабораторных работ ПАБД (база SALES), варианты 20 и 22
 #  Работает в Git Bash под Windows из корня проекта: ./h <команда> [параметры]
@@ -97,6 +97,7 @@ param_error() {
         n)       [[ $v =~ ^[0-9]+$ ]] || echo "нужно целое число (0 и больше)" ;;
         *#)      [[ $v =~ ^[0-9]+$ ]] || echo "нужен код - целое число" ;;
         num)     [[ $v =~ ^[0-9]+(\.[0-9]+)?$ ]] || echo "нужно число, дробная часть через точку (например 8.5)" ;;
+        signednum) [[ $v =~ ^-?[0-9]+(\.[0-9]+)?$ ]] || echo "нужно число, дробная часть через точку (например 8.5)" ;;
         year)    [[ $v =~ $re_year ]] || echo "нужен год ГГГГ (например 2019)" ;;
         date)    [[ $v =~ $re_date ]] &&
                  [ "$(date -d "${v:6:4}-${v:3:2}-${v:0:2}" +%d.%m.%Y 2>/dev/null)" = "$v" ] ||
@@ -321,11 +322,11 @@ help_lr6() {
     echo "                                         пример: ./h lr6 v20 1 21.08.2020 20.08.2023 мебель      ./h lr6 v20 2 2019 2023 пн"
     echo "                                                 ./h lr6 v22 1 01.07.2019 30.06.2023 \"ООО Турман\"      ./h lr6 v22 2 2018 2022 зима"
     echo "  ./h lr6 console           - консоль sqlcmd  [lab6/s0.bat]"
-    echo "  ./h lr6 def 20      - в.20: выполнить защиту целиком (удаление, выгрузка, загрузка)  [lab6/def/def_z_all.bat]"
-    echo "  ./h lr6 def drop    - удалить таблицу КАТЕГОРИЯ в MS SQL Server  [lab6/def/def_z1_drop.bat]"
-    echo "  ./h lr6 def dump    - выгрузить структуру и данные из PostgreSQL с актом времени  [lab6/def/def_z2_dump.bat]"
-    echo "  ./h lr6 def create  - создать и заполнить КАТЕГОРИЯ, вывести данные и сверить число строк  [lab6/def/def_z3_create.bat]"
-    echo "  ./h lr6 def count   - показать число строк в PostgreSQL и MS SQL Server  [lab6/def/def_z3_count.bat]"
+    echo "  ./h lr6 def 20|22   - выполнить все этапы (20: КАТЕГОРИЯ, 22: КЛИЕНТ)  [lab6/def/def_z_all.bat]"
+    echo "  ./h lr6 def drop [20|22] - удалить таблицу варианта в MS SQL Server  [lab6/def/def_z1_drop.bat]"
+    echo "  ./h lr6 def dump [20|22] - выгрузить структуру и данные из PostgreSQL с актом времени  [lab6/def/def_z2_dump.bat]"
+    echo "  ./h lr6 def create [20|22] - создать и заполнить таблицу, вывести данные и число строк  [lab6/def/def_z3_create.bat]"
+    echo "  ./h lr6 def count [20|22] - показать число строк в PostgreSQL и MS SQL Server  [lab6/def/def_z3_count.bat]"
     echo "  ./h lr6 def restore - перекопировать все таблицы из PostgreSQL в MS SQL Server  [lab6/def/def_restore.bat]"
 }
 
@@ -336,6 +337,7 @@ help_lr7() {
     echo "                                         пример: ./h lr7 1 01.01.2021 30.06.2021 8.5 10.5 Андрей"
     echo "  ./h lr7 2 [D1 D2 alpha [G]] - затраты на хранение (G - товар)  [lab7/calculate2.sql]"
     echo "                                         пример: ./h lr7 2 01.01.2021 30.06.2021 0.5 плащ"
+    echo "  ./h lr7 def 20|22         - в.20: граничные значения P и M; в.22: ошибки при отрицательных P и M  [lab7/def_bonus.bat]"
 }
 
 help_lr8() {
@@ -401,7 +403,7 @@ show_short() {
     echo "  ./h short lr4       - ЛР4: резервное копирование и защита ЛР4 (lr4 ..., lr4 def ...)"
     echo "  ./h short lr5       - ЛР5: функции на C (lr5 ...)"
     echo "  ./h short lr6       - ЛР6: копирование в MS SQL Server и защита ЛР6 (lr6 ..., lr6 def ...)"
-    echo "  ./h short lr7       - ЛР7: представления и функции MS SQL Server (lr7 ...)"
+    echo "  ./h short lr7       - ЛР7: представления, функции и защита ЛР7 (lr7 ..., lr7 def ...)"
     echo "  ./h short lr8       - ЛР8: программы с данными MS SQL Server (lr8 ...)"
     echo "  ./h short taxi      - база SALES: аналоги команд TAXI-db (01 ... 204)  [helper/menu.txt]"
     echo "  ./h short sql       - запуск SQL-файлов, консоль psql, отчёты, дерево проекта (файл.sql, psql, reports, tree)"
@@ -751,15 +753,17 @@ case "$1" in
             console)  bat lab6/s0.bat ;;
             def)
                 case "$3" in
-                    20) file=def_z_all ;;
+                    20|22) file=def_z_all ;;
                     drop) file=def_z1_drop ;;
                     dump) file=def_z2_dump ;;
                     create) file=def_z3_create ;;
                     count) file=def_z3_count ;;
                     restore) file=def_restore ;;
-                    *) echo "ОШИБКА: ./h lr6 def 20|drop|dump|create|count|restore"; exit 1 ;;
+                    *) echo "ОШИБКА: ./h lr6 def 20|22|drop|dump|create|count|restore"; exit 1 ;;
                 esac
-                bat "lab6/def/$file.bat" 2>&1 | perl helper/fixenc.pl
+                variant=${4:-20}
+                [[ "$3" == 20 || "$3" == 22 ]] && variant=$3
+                bat "lab6/def/$file.bat" "$variant" 2>&1 | perl helper/fixenc.pl
                 exit "${PIPESTATUS[0]}"
                 ;;
             *) echo "ОШИБКА: ./h lr6 setup|sel2|createdb|copy|disp|v20|v22|console|def"; exit 1 ;;
@@ -772,7 +776,12 @@ case "$1" in
             create) bat lab7/s.bat 'lab7\create_objects.sql' ;;
             1)      bat lab7/s.bat 'lab7\calculate1.sql' "$3" "$4" "$5" "$6" "$7" ;;
             2)      bat lab7/s.bat 'lab7\calculate2.sql' "$3" "$4" "$5" "$6" ;;
-            *) echo "ОШИБКА: ./h lr7 create|1|2"; exit 1 ;;
+            def)
+                need_variant "$3"
+                bat lab7/def_bonus.bat "$3" 2>&1 | perl helper/fixenc.pl
+                exit "${PIPESTATUS[0]}"
+                ;;
+            *) echo "ОШИБКА: ./h lr7 create|1|2|def"; exit 1 ;;
         esac
         ;;
 
