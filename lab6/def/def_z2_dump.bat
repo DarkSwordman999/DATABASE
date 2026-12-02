@@ -1,46 +1,26 @@
 @echo off
-call "%~dp0def_config.bat"
-echo === ЗАЩИТА ЛР6, п.2: получение структуры и данных таблицы %DEF_TABLE% из PostgreSQL ===
+setlocal
+call "%~dp0def_config.bat" "%~1" || exit /b 1
+echo === Защита ЛР6, этап 2: выгрузка %DEF_TABLE% из PostgreSQL ===
+pushd "%DEF_WORK%" || exit /b 1
+call :export_table
+set "RESULT=%errorlevel%"
+popd
+exit /b %RESULT%
 
-rem --- акт времени: фиксируем момент операции ---
-for /f "tokens=1-6 delims=/:, " %%a in ("%DATE% %TIME%") do (
-    set "D=%%a-%%b-%%c" & set "T=%%d:%%e:%%f"
-)
-> "%DEF_WORK%\act_%DEF_TABLE%.txt" echo АКТ ВРЕМЕНИ
->>"%DEF_WORK%\act_%DEF_TABLE%.txt" echo Операция: получение структуры и данных таблицы %DEF_TABLE% из PostgreSQL
->>"%DEF_WORK%\act_%DEF_TABLE%.txt" echo Дата: %DATE%
->>"%DEF_WORK%\act_%DEF_TABLE%.txt" echo Время: %TIME%
->>"%DEF_WORK%\act_%DEF_TABLE%.txt" echo Источник: PostgreSQL, база sales
->>"%DEF_WORK%\act_%DEF_TABLE%.txt" echo Приёмник: MS SQL Server, база %DEF_DB%
-type "%DEF_WORK%\act_%DEF_TABLE%.txt"
-echo.
-
-rem --- структура таблицы (pg_dump -s) ---
-echo >>> Файл: lab6\COPY\pg_dump_str.bat %DEF_TABLE%
-call "%~dp0..\COPY\pg_dump_str.bat" "%DEF_TABLE%"
-if errorlevel 1 exit /b 1
-if exist "%~dp0..\COPY\cr_%DEF_TABLE%.txt" (
-    copy /y "%~dp0..\COPY\cr_%DEF_TABLE%.txt" "%DEF_WORK%\cr_%DEF_TABLE%.txt" >nul
-    echo Структура сохранена: %DEF_WORK%\cr_%DEF_TABLE%.txt
-) else (
-    echo ОШИБКА: не создан cr_%DEF_TABLE%.txt & exit /b 1
-)
-
-rem --- данные таблицы (pg_dump --data-only) ---
-echo >>> Файл: lab6\COPY\pg_dump_data.bat %DEF_TABLE%
-call "%~dp0..\COPY\pg_dump_data.bat" "%DEF_TABLE%"
-if errorlevel 1 exit /b 1
-if exist "%~dp0..\COPY\d_%DEF_TABLE%.txt" (
-    copy /y "%~dp0..\COPY\d_%DEF_TABLE%.txt" "%DEF_WORK%\d_%DEF_TABLE%.txt" >nul
-    echo Данные сохранены: %DEF_WORK%\d_%DEF_TABLE%.txt
-) else (
-    echo ОШИБКА: не создан d_%DEF_TABLE%.txt & exit /b 1
-)
-
-echo.
-echo Содержимое структуры (первые строки):
-type "%DEF_WORK%\cr_%DEF_TABLE%.txt" | more +0
-echo.
-echo Содержимое данных (первые строки):
-type "%DEF_WORK%\d_%DEF_TABLE%.txt" | more +0
+:export_table
+set "PGCLIENTENCODING=WIN1251"
+"%PGBIN%\pg_dump.exe" --schema-only --table="""%DEF_TABLE%""" "%PGDATABASE%" > "cr_%DEF_TABLE%.txt" || exit /b 1
+call "%~dp0..\COPY\pg_dump_data.bat" "%DEF_TABLE%" || exit /b 1
+(
+    echo АКТ ВРЕМЕНИ
+    echo Операция: выгрузка структуры и данных таблицы %DEF_TABLE%
+    echo Дата: %DATE%
+    echo Время: %TIME%
+    echo Источник: PostgreSQL, база %PGDATABASE%
+    echo Приёмник: MS SQL Server, база SALES
+) > "act_%DEF_TABLE%.txt" || exit /b 1
+type "act_%DEF_TABLE%.txt"
+echo Структура: "%DEF_WORK%\cr_%DEF_TABLE%.txt"
+echo Данные: "%DEF_WORK%\d_%DEF_TABLE%.txt"
 exit /b 0
