@@ -1,4 +1,5 @@
-USE SALES;
+USE [SALES];
 GO
-SELECT N'MS SQL Server' AS [СУБД], COUNT(*) AS [строк] FROM dbo.КАТЕГОРИЯ;
+SET NOCOUNT ON;
+SELECT CONCAT('MS SQL Server: ', COUNT(*)) FROM dbo.[$(DEF_TABLE)];
 GO
