@@ -1,3 +1,1 @@
-\pset footer off
-SELECT 'PostgreSQL' AS "СУБД", COUNT(*) AS "строк"
-FROM КАТЕГОРИЯ;
+SELECT 'PostgreSQL: ' || COUNT(*) FROM :"table";
