@@ -472,6 +472,7 @@ $Help.lr6 = @'
   ./help lr6 def dump [20|22] - выгрузить структуру и данные из PostgreSQL с актом времени  [lab6/def/def_z2_dump.bat]
   ./help lr6 def create [20|22] - создать и заполнить таблицу, вывести данные и число строк  [lab6/def/def_z3_create.bat]
   ./help lr6 def count [20|22] - показать число строк в PostgreSQL и MS SQL Server  [lab6/def/def_z3_count.bat]
+  ./help lr6 def rollback 20|22 - восстановить SALES из копии перед удалением  [lab6/def/def_snapshot.bat]
   ./help lr6 def restore - перекопировать все таблицы из PostgreSQL в MS SQL Server  [lab6/def/def_restore.bat]
 '@
 $Help.lr7 = @'
@@ -864,6 +865,11 @@ switch ($A[0]) {
             }
             'console'  { & .\lab6\s0.bat }
             'def' {
+                if ($A[2] -eq 'rollback') {
+                    Need-Variant $A[3]
+                    Bat 'lab6/def/def_snapshot.bat' @('rollback', $A[3]) 'cp1251'
+                    exit $script:ExitCode
+                }
                 $files = @{
                     '20' = 'def_z_all'
                     '22' = 'def_z_all'
@@ -874,7 +880,7 @@ switch ($A[0]) {
                     'restore' = 'def_restore'
                 }
                 $file = $files[[string]$A[2]]
-                if (!$file) { Say 'ОШИБКА: ./help lr6 def 20|22|drop|dump|create|count|restore'; exit 1 }
+                if (!$file) { Say 'ОШИБКА: ./help lr6 def 20|22|drop|dump|create|count|restore|rollback'; exit 1 }
                 $variant = if ($A[2] -in '20', '22') { $A[2] } elseif ($A[3]) { $A[3] } else { '20' }
                 Bat "lab6/def/$file.bat" @($variant) 'cp1251'
                 exit $script:ExitCode
