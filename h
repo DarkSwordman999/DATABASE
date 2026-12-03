@@ -327,6 +327,7 @@ help_lr6() {
     echo "  ./h lr6 def dump [20|22] - выгрузить структуру и данные из PostgreSQL с актом времени  [lab6/def/def_z2_dump.bat]"
     echo "  ./h lr6 def create [20|22] - создать и заполнить таблицу, вывести данные и число строк  [lab6/def/def_z3_create.bat]"
     echo "  ./h lr6 def count [20|22] - показать число строк в PostgreSQL и MS SQL Server  [lab6/def/def_z3_count.bat]"
+    echo "  ./h lr6 def rollback 20|22 - восстановить SALES из копии перед удалением  [lab6/def/def_snapshot.bat]"
     echo "  ./h lr6 def restore - перекопировать все таблицы из PostgreSQL в MS SQL Server  [lab6/def/def_restore.bat]"
 }
 
@@ -758,8 +759,13 @@ case "$1" in
                     dump) file=def_z2_dump ;;
                     create) file=def_z3_create ;;
                     count) file=def_z3_count ;;
+                    rollback)
+                        need_variant "$4"
+                        bat lab6/def/def_snapshot.bat rollback "$4" 2>&1 | perl helper/fixenc.pl
+                        exit "${PIPESTATUS[0]}"
+                        ;;
                     restore) file=def_restore ;;
-                    *) echo "ОШИБКА: ./h lr6 def 20|22|drop|dump|create|count|restore"; exit 1 ;;
+                    *) echo "ОШИБКА: ./h lr6 def 20|22|drop|dump|create|count|restore|rollback"; exit 1 ;;
                 esac
                 variant=${4:-20}
                 [[ "$3" == 20 || "$3" == 22 ]] && variant=$3
