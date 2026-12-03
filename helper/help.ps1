@@ -477,6 +477,7 @@ $Help.lr6 = @'
 '@
 $Help.lr7 = @'
 ================== ЛР7: ПРЕДСТАВЛЕНИЯ И ФУНКЦИИ MS SQL SERVER ==================
+  ./help lr7 rollback          - восстановить SALES из копии перед lr7 create  [lab6/def/def_snapshot.bat]
   ./help lr7 create            - создать представления и функции  [lab7/create_objects.sql]
   ./help lr7 1 [D1 D2 P M [N]] - премия сотрудников (N - имя сотрудника)  [lab7/calculate1.sql]
                                          пример: ./help lr7 1 01.01.2021 30.06.2021 8.5 10.5 Андрей
@@ -892,7 +893,14 @@ switch ($A[0]) {
     # ------------------------------ ЛР7 ------------------------------
     'lr7' {
         switch ($A[1]) {
-            'create' { Bat 'lab7/s.bat' @('lab7\create_objects.sql') }
+            'create' {
+                Bat 'lab7/s.bat' @('lab7\create_objects.sql') 'cp1251'
+                exit $script:ExitCode
+            }
+            'rollback' {
+                Bat 'lab6/def/def_snapshot.bat' @('rollback', 'lr7') 'cp1251'
+                exit $script:ExitCode
+            }
             '1' {
                 Bat 'lab7/s.bat' @('lab7\calculate1.sql', $A[2], $A[3], $A[4], $A[5], $A[6])
                 exit $script:ExitCode
@@ -903,7 +911,7 @@ switch ($A[0]) {
                 Bat 'lab7/def_bonus.bat' @($A[2]) 'cp1251'
                 exit $script:ExitCode
             }
-            default  { Say 'ОШИБКА: ./help lr7 create|1|2|def'; exit 1 }
+            default  { Say 'ОШИБКА: ./help lr7 create|1|2|def|rollback'; exit 1 }
         }
     }
 
