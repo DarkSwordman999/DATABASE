@@ -333,6 +333,7 @@ help_lr6() {
 
 help_lr7() {
     echo "================== ЛР7: ПРЕДСТАВЛЕНИЯ И ФУНКЦИИ MS SQL SERVER =================="
+    echo "  ./h lr7 rollback          - восстановить SALES из копии перед lr7 create  [lab6/def/def_snapshot.bat]"
     echo "  ./h lr7 create            - создать представления и функции  [lab7/create_objects.sql]"
     echo "  ./h lr7 1 [D1 D2 P M [N]] - премия сотрудников (N - имя сотрудника)  [lab7/calculate1.sql]"
     echo "                                         пример: ./h lr7 1 01.01.2021 30.06.2021 8.5 10.5 Андрей"
@@ -779,6 +780,10 @@ case "$1" in
     # ------------------------------ ЛР7 ------------------------------
     lr7)
         case "$2" in
+            rollback)
+                bat lab6/def/def_snapshot.bat rollback lr7 2>&1 | perl helper/fixenc.pl
+                exit "${PIPESTATUS[0]}"
+                ;;
             create) bat lab7/s.bat 'lab7\create_objects.sql' ;;
             1)      bat lab7/s.bat 'lab7\calculate1.sql' "$3" "$4" "$5" "$6" "$7" ;;
             2)      bat lab7/s.bat 'lab7\calculate2.sql' "$3" "$4" "$5" "$6" ;;
@@ -787,7 +792,7 @@ case "$1" in
                 bat lab7/def_bonus.bat "$3" 2>&1 | perl helper/fixenc.pl
                 exit "${PIPESTATUS[0]}"
                 ;;
-            *) echo "ОШИБКА: ./h lr7 create|1|2|def"; exit 1 ;;
+            *) echo "ОШИБКА: ./h lr7 create|1|2|def|rollback"; exit 1 ;;
         esac
         ;;
 
