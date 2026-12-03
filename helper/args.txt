@@ -73,6 +73,7 @@ lr6 v20 2|0|year year dow|[год1 год2 [день недели]]
 lr6 v22 1|0|date date prov|[дата1 дата2 [поставщик]]
 lr6 v22 2|0|year year season|[год1 год2 [время года]]
 lr7 create|0||
+lr7 rollback|0||
 lr7 def 20|0||
 lr7 def 22|0||
 lr7 1|0|date date signednum signednum emp|[D1 D2 P M [N]]
