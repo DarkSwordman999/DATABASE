@@ -1,8 +1,10 @@
 @echo off
 setlocal
-call "%~dp0def_config.bat" "%~2" || exit /b 1
 set "VARIANT=%~2"
 if not defined VARIANT set "VARIANT=20"
+set "CONFIG_VARIANT=%VARIANT%"
+if "%VARIANT%"=="lr7" set "CONFIG_VARIANT=20"
+call "%~dp0def_config.bat" "%CONFIG_VARIANT%" || exit /b 1
 set "SNAPSHOT=%DEF_WORK%\before_%VARIANT%.bak"
 set "DEF_BACKUP=%SNAPSHOT:'=''%"
 if "%~1"=="backup" (
