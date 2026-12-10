@@ -14,6 +14,7 @@ import os
 import sys
 from datetime import date, datetime
 from decimal import Decimal
+from itertools import groupby
 
 import pyodbc
 
@@ -75,33 +76,50 @@ def money(x):
 
 
 def print_table(rows):
-    """Таблица: внутри каждого поставщика - распределение по декадам и итог поставщика."""
-    fmt = "{:<16}| {:<14}| {:>17}"
-    line = "-" * 52
-    print(fmt.format("Поставщик", "Декада месяца", "Затраты, ден. ед."))
-    print(line)
     if not rows:
         print("нет продаж за указанный период")
         return
+
+    headers = ("Поставщик", "Декада месяца", "Затраты, ден. ед.")
+    groups = []
     total = Decimal(0)
-    current, subtotal = None, Decimal(0)
-    for provider, decade, value in rows:
-        if current is not None and provider != current:
-            print(fmt.format("", "итого", money(subtotal)))
-            print(line)
-            subtotal = Decimal(0)
-        print(fmt.format("" if provider == current else provider, DECADES[decade], money(value)))
-        current = provider
-        subtotal += value
-        total += value
-    print(fmt.format("", "итого", money(subtotal)))
-    print(line)
-    print(fmt.format("Всего", "", money(total)))
+    for provider, entries in groupby(rows, key=lambda row: row[0]):
+        group = []
+        subtotal = Decimal(0)
+        for _, decade, value in entries:
+            group.append(("" if group else provider, DECADES[decade], money(value)))
+            subtotal += value
+        group.append(("", "Всего", money(subtotal)))
+        groups.append(group)
+        total += subtotal
+
+    total_cells = ("Итого", "", money(total))
+    widths = [max(len(cell) for cell in column)
+              for column in zip(headers, total_cells, *(row for group in groups for row in group))]
+
+    def rule(left, join, right):
+        print(left + join.join("─" * (width + 2) for width in widths) + right)
+
+    def row_line(cells):
+        name, decade, value = cells
+        print(f"│ {name:<{widths[0]}} │ {decade:<{widths[1]}} │ {value:>{widths[2]}} │")
+
+    rule("┌", "┬", "┐")
+    row_line(headers)
+    rule("├", "┼", "┤")
+    for index, group in enumerate(groups):
+        if index:
+            rule("├", "┼", "┤")
+        for cells in group:
+            row_line(cells)
+    rule("└", "┴", "┘")
+    width = sum(widths) + 10
+    print(f"  Итого{money(total):>{width - len('  Итого') - 2}}")
 
 
 def main(argv):
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
     try:
         d1, d2, provider = parse_args(argv)
     except ValueError as err:
