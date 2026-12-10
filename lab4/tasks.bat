@@ -2,8 +2,8 @@
 REM tasks.bat <N> [база] - контрольные прикладные задачи варианта в базе (по умолчанию BASE)
 REM с выводом результатов в файлы taskN-01, taskN-02, taskN-03 (каталог lab4\work)
 REM Вариант - переменная LR4_VARIANT (20 или 22, задаётся в run_all.bat; по умолчанию 20):
-REM   01 - задание 1 варианта из ЛР1 (tasks\vNN_task1.sql)
-REM   02 - задание 2 варианта из ЛР1 (tasks\vNN_task2.sql)
+REM   01 - задание 1 варианта из исходного набора SALES (tasks\vNN_task1.sql)
+REM   02 - задание 2 варианта из исходного набора SALES (tasks\vNN_task2.sql)
 REM   03 - контроль количества строк во всех таблицах (helper\counts.sql)
 CALL "%~dp0config.bat"
 SET "DB=%~2"

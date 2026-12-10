@@ -181,8 +181,8 @@ check_cmd() {
 }
 
 # справка по блокам: help_<блок> выводит один раздел (./h short <блок>), ./h - все разделы
-help_lr1() {
-    echo "================== ЛР1: БАЗА И ЗАДАНИЯ =================="
+help_sales() {
+    echo "================== SALES: БАЗА И ЗАДАНИЯ =================="
     echo "  ./h db              - создать БД sales, таблицы и загрузить данные  [DATA/create_DB, DATA/create_tables, DATA/load_data]"
     echo "  ./h counts          - количество строк в таблицах  [helper/counts.sql]"
     echo "  ./h v20 1 [дата1 дата2 [категория]]  - в.20: объём поставок по категории и кварталу  [tasks/v20_task1.sql]"
@@ -194,10 +194,10 @@ help_lr1() {
     echo "  ./h v22 2 [год1 год2 [время года]]   - в.22: затраты клиентов по сезону и полу  [tasks/v22_task2.sql]"
     echo "                                         пример: ./h v22 2 2018 2022 зима"
     echo "  ./h all             - все 4 задания с параметрами по умолчанию  [tasks/*.sql]"
-    echo "  ./h lr1 lan         - настроить pg_hba.conf и брандмауэр для сети (от администратора)  [lan_server/setup_lan.ps1]"
-    echo "  ./h lr1 client [адрес] сценарий [a1 a2 a3] - сценарий через s_lan.bat на сервере в сети (по умолч. postgres@192.168.0.102:5432)  [lan_server/s_lan.bat]"
-    echo "                                         пример: ./h lr1 client 192.168.0.102 tasks/v20_task1.sql 01.01.2021 31.12.2022 мебель"
-    echo "                                                 ./h lr1 client postgres@192.168.0.102:5432 tasks/v22_task1.sql 01.07.2019 30.06.2023 \"ООО Турман\""
+    echo "  ./h sales lan         - настроить pg_hba.conf и брандмауэр для сети (от администратора)  [lan_server/setup_lan.ps1]"
+    echo "  ./h sales client [адрес] сценарий [a1 a2 a3] - сценарий через s_lan.bat на сервере в сети (по умолч. postgres@192.168.0.102:5432)  [lan_server/s_lan.bat]"
+    echo "                                         пример: ./h sales client 192.168.0.102 tasks/v20_task1.sql 01.01.2021 31.12.2022 мебель"
+    echo "                                                 ./h sales client postgres@192.168.0.102:5432 tasks/v22_task1.sql 01.07.2019 30.06.2023 \"ООО Турман\""
     echo "  ./h srv [адрес] [check]   - сервер в сети PMII (по умолч. stud@192.168.1.50:5432): подключение и таблицы  [lan_server/check_server.sql]"
     echo "                                         пример: ./h srv 192.168.1.50 check"
     echo "  ./h srv [адрес] v20|v22 1|2 [параметры] - задание варианта на сервере в сети  [tasks/vNN_taskN.sql]"
@@ -207,55 +207,55 @@ help_lr1() {
     echo "  (адрес - [пользователь@]хост[:порт]; пароль - SRV_PASS или pgpass.conf)"
 }
 
-help_lr2() {
-    echo "================== ЛР2: ОБЪЁМНАЯ БД, ИНДЕКСЫ, EXPLAIN, ЗАЩИТА ЛР2 =================="
-    echo "  ./h lr2 gen [N]           - ПРОДАЖА: N псевдослучайных записей (по умолч. 2 000 000)  [big_db_indexes/add_data.sql]"
-    echo "                                         пример: ./h lr2 gen 2000000"
-    echo "  ./h lr2 restore           - вернуть 1000 записей ПРОДАЖА из ЛР1  [big_db_indexes/restore_lr1.sql]"
-    echo "  ./h lr2 tbs [каталог]     - вынести ПРОДАЖА в табличное пространство (D:/PG_TBS)  [big_db_indexes/tablespace.sql]"
-    echo "                                         пример: ./h lr2 tbs D:/PG_TBS"
-    echo "  ./h lr2 time 20|22 [замеров]   - время запроса (*) по CURRENT_TIME (по умолч. 5 замеров)  [big_db_indexes/time_current.sql, запрос big_db_indexes/vNN_query.sql]"
-    echo "                                         пример: ./h lr2 time 20 5      ./h lr2 time 22 10"
-    echo "  ./h lr2 timing 20|22 [замеров] - время запроса (*) по \\timing on (по умолч. 5 замеров)  [big_db_indexes/time_timing.sql, запрос big_db_indexes/vNN_query.sql]"
-    echo "                                         пример: ./h lr2 timing 20 5    ./h lr2 timing 22 10"
-    echo "  ./h lr2 idx 20|22         - индексы ПРОДАЖА и таблицы-справочника  [big_db_indexes/idx_names.sql]"
-    echo "                                         пример: ./h lr2 idx 20      ./h lr2 idx 22"
-    echo "  ./h lr2 idx1 20|22 [btree|hash] - создать индекс ПРОДАЖА по полю-ссылке (по умолч. btree)  [big_db_indexes/idx_1.sql]"
-    echo "                                         пример: ./h lr2 idx1 20 btree      ./h lr2 idx1 22 hash"
-    echo "  ./h lr2 idx0 20|22        - удалить индекс ПРОДАЖА по полю-ссылке  [big_db_indexes/idx_0.sql]"
-    echo "                                         пример: ./h lr2 idx0 20      ./h lr2 idx0 22"
-    echo "  ./h lr2 pk1 20|22         - справочник с PRIMARY KEY  [big_db_indexes/create_ref0.sql]"
-    echo "                                         пример: ./h lr2 pk1 20      ./h lr2 pk1 22"
-    echo "  ./h lr2 pk0 20|22         - справочник без PRIMARY KEY  [big_db_indexes/create_ref1.sql]"
-    echo "                                         пример: ./h lr2 pk0 20      ./h lr2 pk0 22"
-    echo "  ./h lr2 copy 20|22        - перезагрузить справочник из DATA/SOURCE  [big_db_indexes/copy_ref.sql]"
-    echo "                                         пример: ./h lr2 copy 20      ./h lr2 copy 22"
-    echo "  ./h lr2 explain 20|22 [1] - EXPLAIN / EXPLAIN ANALYZE (1 - с WHERE)  [big_db_indexes/explain.sql, запрос big_db_indexes/vNN_config.sql]"
-    echo "                                         пример: ./h lr2 explain 20 1      ./h lr2 explain 22"
-    echo "  ./h lr2 measure 20|22 [прогонов] - протокол замеров (по умолч. 3 прогона) -> results/lr2_vNN_results.txt  [big_db_indexes/measure.sql, запросы big_db_indexes/vNN_config.sql]"
-    echo "                                         пример: ./h lr2 measure 20 3      ./h lr2 measure 22 5"
-    echo "  ./h lr2 results 20|22     - показать протокол замеров  [results/lr2_vNN_results.txt]"
-    echo "                                         пример: ./h lr2 results 20      ./h lr2 results 22"
+help_indexes() {
+    echo "================== ПРОИЗВОДИТЕЛЬНОСТЬ: ОБЪЁМНАЯ БД, ИНДЕКСЫ, EXPLAIN, СРАВНЕНИЕ ПЛАНОВ =================="
+    echo "  ./h indexes gen [N]           - ПРОДАЖА: N псевдослучайных записей (по умолч. 2 000 000)  [big_db_indexes/add_data.sql]"
+    echo "                                         пример: ./h indexes gen 2000000"
+    echo "  ./h indexes restore           - вернуть 1000 записей ПРОДАЖА из исходного набора SALES  [big_db_indexes/restore_sales.sql]"
+    echo "  ./h indexes tbs [каталог]     - вынести ПРОДАЖА в табличное пространство (D:/PG_TBS)  [big_db_indexes/tablespace.sql]"
+    echo "                                         пример: ./h indexes tbs D:/PG_TBS"
+    echo "  ./h indexes time 20|22 [замеров]   - время запроса (*) по CURRENT_TIME (по умолч. 5 замеров)  [big_db_indexes/time_current.sql, запрос big_db_indexes/vNN_query.sql]"
+    echo "                                         пример: ./h indexes time 20 5      ./h indexes time 22 10"
+    echo "  ./h indexes timing 20|22 [замеров] - время запроса (*) по \\timing on (по умолч. 5 замеров)  [big_db_indexes/time_timing.sql, запрос big_db_indexes/vNN_query.sql]"
+    echo "                                         пример: ./h indexes timing 20 5    ./h indexes timing 22 10"
+    echo "  ./h indexes idx 20|22         - индексы ПРОДАЖА и таблицы-справочника  [big_db_indexes/idx_names.sql]"
+    echo "                                         пример: ./h indexes idx 20      ./h indexes idx 22"
+    echo "  ./h indexes idx1 20|22 [btree|hash] - создать индекс ПРОДАЖА по полю-ссылке (по умолч. btree)  [big_db_indexes/idx_1.sql]"
+    echo "                                         пример: ./h indexes idx1 20 btree      ./h indexes idx1 22 hash"
+    echo "  ./h indexes idx0 20|22        - удалить индекс ПРОДАЖА по полю-ссылке  [big_db_indexes/idx_0.sql]"
+    echo "                                         пример: ./h indexes idx0 20      ./h indexes idx0 22"
+    echo "  ./h indexes pk1 20|22         - справочник с PRIMARY KEY  [big_db_indexes/create_ref0.sql]"
+    echo "                                         пример: ./h indexes pk1 20      ./h indexes pk1 22"
+    echo "  ./h indexes pk0 20|22         - справочник без PRIMARY KEY  [big_db_indexes/create_ref1.sql]"
+    echo "                                         пример: ./h indexes pk0 20      ./h indexes pk0 22"
+    echo "  ./h indexes copy 20|22        - перезагрузить справочник из DATA/SOURCE  [big_db_indexes/copy_ref.sql]"
+    echo "                                         пример: ./h indexes copy 20      ./h indexes copy 22"
+    echo "  ./h indexes explain 20|22 [1] - EXPLAIN / EXPLAIN ANALYZE (1 - с WHERE)  [big_db_indexes/explain.sql, запрос big_db_indexes/vNN_config.sql]"
+    echo "                                         пример: ./h indexes explain 20 1      ./h indexes explain 22"
+    echo "  ./h indexes measure 20|22 [прогонов] - протокол замеров (по умолч. 3 прогона) -> results/indexes_vNN_results.txt  [big_db_indexes/measure.sql, запросы big_db_indexes/vNN_config.sql]"
+    echo "                                         пример: ./h indexes measure 20 3      ./h indexes measure 22 5"
+    echo "  ./h indexes results 20|22     - показать протокол замеров  [results/indexes_vNN_results.txt]"
+    echo "                                         пример: ./h indexes results 20      ./h indexes results 22"
     echo "  (запрос (*) и настройки варианта: big_db_indexes/vNN_query.sql, big_db_indexes/vNN_config.sql, big_db_indexes/config.sql)"
-    echo "  --- защита ЛР2: индексы и время запроса варианта (big_db_indexes/def_*.sql) ---"
-    echo "  ./h lr2 def 20 [all] [\"поставщик1\" \"поставщик2\"] - в.20: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]"
-    echo "                                         пример: ./h lr2 def 20 all \"ООО Турман\" \"ЧП Загорье\""
-    echo "  ./h lr2 def 22 [all] [категория]  - в.22: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]"
-    echo "                                         пример: ./h lr2 def 22 all мебель"
-    echo "  ./h lr2 def 20|22 1 [параметры] - 1) запрос варианта и результат  [big_db_indexes/def_z1_query.sql, запрос big_db_indexes/def_vNN_query.sql]"
-    echo "                                         пример: ./h lr2 def 20 1 \"ООО Турман\" \"ЧП Загорье\"      ./h lr2 def 22 1 мебель"
-    echo "  ./h lr2 def 20|22 2 [параметры] - 2) в.20 без индексов (показ: индексов 0, в плане не используются), в.22 с индексом ПРОДАЖА(товар) btree: 5 замеров в мс, минимум, EXPLAIN ANALYZE  [big_db_indexes/def_z2_noidx.sql, запрос big_db_indexes/def_vNN_query.sql]"
-    echo "                                         пример: ./h lr2 def 20 2 \"ООО Турман\" \"ЧП Загорье\"      ./h lr2 def 22 2 мебель"
-    echo "  ./h lr2 def 20|22 3 [параметры] - 3) индексы варианта, 5 замеров в мс, минимум, EXPLAIN ANALYZE, использование индексов в плане  [big_db_indexes/def_z3_idx.sql, запрос big_db_indexes/def_vNN_query.sql]"
-    echo "                                         пример: ./h lr2 def 20 3 \"ООО Турман\" \"ЧП Загорье\"      ./h lr2 def 22 3 мебель"
-    echo "  ./h lr2 def 20|22 idx         - индексы таблиц запроса варианта  [big_db_indexes/def_show_idx.sql]"
-    echo "                                         пример: ./h lr2 def 20 idx      ./h lr2 def 22 idx"
-    echo "  ./h lr2 def 20|22 idx_drop    - удалить индексы задания 3 своего варианта (def20_* / def22_*), остальные и PRIMARY KEY не трогаются  [big_db_indexes/def_idx_drop.sql]"
-    echo "                                         пример: ./h lr2 def 20 idx_drop      ./h lr2 def 22 idx_drop"
-    echo "  ./h lr2 def 20|22 idx_add     - создать индексы задания 3 своего варианта (def20_* / def22_*) без замеров  [big_db_indexes/def_idx_add.sql]"
-    echo "                                         пример: ./h lr2 def 20 idx_add      ./h lr2 def 22 idx_add"
-    echo "  ./h lr2 def restore           - удалить индексы защиты, вернуть PRIMARY KEY  [big_db_indexes/def_restore.sql]"
-    echo "  (нужна объёмная ПРОДАЖА: ./h lr2 gen; в.20 по умолч. \"ООО Турман\" \"ЧП Загорье\", в.22 - мебель)"
+    echo "  --- сравнение планов запросов: индексы и время запроса варианта (big_db_indexes/def_*.sql) ---"
+    echo "  ./h indexes def 20 [all] [\"поставщик1\" \"поставщик2\"] - в.20: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]"
+    echo "                                         пример: ./h indexes def 20 all \"ООО Турман\" \"ЧП Загорье\""
+    echo "  ./h indexes def 22 [all] [категория]  - в.22: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]"
+    echo "                                         пример: ./h indexes def 22 all мебель"
+    echo "  ./h indexes def 20|22 1 [параметры] - 1) запрос варианта и результат  [big_db_indexes/def_z1_query.sql, запрос big_db_indexes/def_vNN_query.sql]"
+    echo "                                         пример: ./h indexes def 20 1 \"ООО Турман\" \"ЧП Загорье\"      ./h indexes def 22 1 мебель"
+    echo "  ./h indexes def 20|22 2 [параметры] - 2) в.20 без индексов (показ: индексов 0, в плане не используются), в.22 с индексом ПРОДАЖА(товар) btree: 5 замеров в мс, минимум, EXPLAIN ANALYZE  [big_db_indexes/def_z2_noidx.sql, запрос big_db_indexes/def_vNN_query.sql]"
+    echo "                                         пример: ./h indexes def 20 2 \"ООО Турман\" \"ЧП Загорье\"      ./h indexes def 22 2 мебель"
+    echo "  ./h indexes def 20|22 3 [параметры] - 3) индексы варианта, 5 замеров в мс, минимум, EXPLAIN ANALYZE, использование индексов в плане  [big_db_indexes/def_z3_idx.sql, запрос big_db_indexes/def_vNN_query.sql]"
+    echo "                                         пример: ./h indexes def 20 3 \"ООО Турман\" \"ЧП Загорье\"      ./h indexes def 22 3 мебель"
+    echo "  ./h indexes def 20|22 idx         - индексы таблиц запроса варианта  [big_db_indexes/def_show_idx.sql]"
+    echo "                                         пример: ./h indexes def 20 idx      ./h indexes def 22 idx"
+    echo "  ./h indexes def 20|22 idx_drop    - удалить индексы задания 3 своего варианта (def20_* / def22_*), остальные и PRIMARY KEY не трогаются  [big_db_indexes/def_idx_drop.sql]"
+    echo "                                         пример: ./h indexes def 20 idx_drop      ./h indexes def 22 idx_drop"
+    echo "  ./h indexes def 20|22 idx_add     - создать индексы задания 3 своего варианта (def20_* / def22_*) без замеров  [big_db_indexes/def_idx_add.sql]"
+    echo "                                         пример: ./h indexes def 20 idx_add      ./h indexes def 22 idx_add"
+    echo "  ./h indexes def restore           - удалить индексы защиты, вернуть PRIMARY KEY  [big_db_indexes/def_restore.sql]"
+    echo "  (нужна объёмная ПРОДАЖА: ./h indexes gen; в.20 по умолч. \"ООО Турман\" \"ЧП Загорье\", в.22 - мебель)"
     echo "  (параметры проверяются до запуска: поставщики - из ПОСТАВЩИК и разные, категория - из КАТЕГОРИЯ; при ошибке - список допустимых)"
 }
 
@@ -276,7 +276,7 @@ help_lr4() {
     echo "================== ЛР4: РЕЗЕРВНОЕ КОПИРОВАНИЕ =================="
     echo "  ./h lr4 all [20|22 [каталог]] - пп. 1-10 целиком -> results/lr4_vNN_protocol.txt  [lab4/run_all.bat]"
     echo "                                         пример: ./h lr4 all 20      ./h lr4 all 22 D:/LR4_WORK"
-    echo "  ./h lr4 base [база]       - создать базу (по умолч. base) из данных ЛР1  [lab4/create_base.bat]"
+    echo "  ./h lr4 base [база]       - создать базу (по умолч. base) из данных SALES  [lab4/create_base.bat]"
     echo "                                         пример: ./h lr4 base base"
     echo "  ./h lr4 tasks N [база] [20|22] - контрольные задачи варианта -> taskN-01..03  [lab4/tasks.bat]"
     echo "                                         пример: ./h lr4 tasks 0 base 20      ./h lr4 tasks 0 base 22"
@@ -399,8 +399,8 @@ show_short() {
     echo "  ПАБД: КРАТКАЯ СПРАВКА ПО БЛОКАМ (ВАРИАНТЫ 20 И 22)"
     echo "============================================="
     echo "  Вывести подсказку только по одному блоку (лабораторной):"
-    echo "  ./h short lr1       - ЛР1: база, задания вариантов, сервер в сети (db, counts, v20, v22, all, lr1, srv)"
-    echo "  ./h short lr2       - ЛР2: объёмная БД, индексы, EXPLAIN и защита ЛР2 (lr2 ..., lr2 def ...)"
+    echo "  ./h short sales       - SALES: база, задания вариантов, сервер в сети (db, counts, v20, v22, all, sales, srv)"
+    echo "  ./h short indexes       - Индексы и замеры: объёмная БД, индексы, EXPLAIN и сравнение планов запросов (indexes ..., indexes def ...)"
     echo "  ./h short lr3       - ЛР3: пользовательские типы и защита ЛР3 (lr3 ..., lr3 def ...)"
     echo "  ./h short lr4       - ЛР4: резервное копирование и защита ЛР4 (lr4 ..., lr4 def ...)"
     echo "  ./h short lr5       - ЛР5: функции на C (lr5 ...)"
@@ -410,13 +410,13 @@ show_short() {
     echo "  ./h short taxi      - база SALES: аналоги команд TAXI-db (01 ... 204)  [helper/menu.txt]"
     echo "  ./h short sql       - запуск SQL-файлов, консоль psql, отчёты, дерево проекта (файл.sql, psql, reports, tree)"
     echo ""
-    echo "  пример: ./h short lr2      ./h short 2   (номер лабораторной 1-8 = lr1-lr8)"
+    echo "  пример: ./h short sales      ./h short indexes"
     echo "  ./h                 - вся справка сразу (без примеров запуска)"
     echo "  ./h example         - вся справка сразу с примерами запуска"
 }
 
 if [ "$1" = "short" ]; then
-    [[ "$2" =~ ^[1-8]$ ]] && set -- "$1" "lr$2"
+    [[ "$2" =~ ^[3-8]$ ]] && set -- "$1" "lr$2"
     if [ -z "$2" ]; then
         show_short
     elif declare -F "help_$2" >/dev/null; then
@@ -435,7 +435,7 @@ full_help() {
     echo "============================================="
     echo "  В [] - файл, который выполняет команда; при запуске он выводится строкой \">>> Файл: ...\"."
     echo "  Обработчик каждой команды - сценарий h (case, ветвь с именем команды)."
-    echo "  Справка по одному блоку (лабораторной): ./h short - список блоков, ./h short lr2 - только ЛР2."
+    echo "  Справка по одному блоку (лабораторной): ./h short - список блоков, ./h short indexes - только «Индексы и замеры»."
     echo "  Параметры проверяются до запуска: число, формат (даты, годы, числа, 20|22), значения из базы"
     echo "  (категория, поставщик, коды); при ошибке команда не выполняется [helper/args.txt, helper/menu.txt]."
     if [ "$1" = "example" ]; then
@@ -444,9 +444,9 @@ full_help() {
         echo "  Справка без примеров запуска; с примерами: ./h example, по блоку: ./h short <блок>"
     fi
     echo ""
-    help_lr1
+    help_sales
     echo ""
-    help_lr2
+    help_indexes
     echo ""
     help_lr3
     echo ""
@@ -515,11 +515,11 @@ if [[ "$1" =~ ^[0-9]+$ ]] && line=$(grep -m1 "^$1|" helper/menu.txt); then
     exit 0
 fi
 
-# защита ЛР2: ./h lr2 def 20|22 [шаг] [параметры] и ./h lr2 def restore (big_db_indexes/def_*.sql)
+# сравнение планов запросов: ./h indexes def 20|22 [шаг] [параметры] и ./h indexes def restore (big_db_indexes/def_*.sql)
 # аргументы функции: вариант, шаг, параметры запроса
-lr2_def() {
+indexes_def() {
     if [ "$1" = "restore" ]; then
-        if [ $# -gt 1 ]; then echo "ОШИБКА: у ./h lr2 def restore нет параметров"; exit 1; fi
+        if [ $# -gt 1 ]; then echo "ОШИБКА: у ./h indexes def restore нет параметров"; exit 1; fi
         run big_db_indexes/def_restore.sql; exit 0
     fi
     need_variant "$1"
@@ -529,8 +529,8 @@ lr2_def() {
     case "$step" in idx|idx_drop|idx_add) max=2 ;; esac
     if [ $# -gt $max ]; then
         echo "ОШИБКА: лишние параметры: ${*:$((max + 1))}"
-        echo "  ./h lr2 def 20 [all|1|2|3] [\"поставщик1\" \"поставщик2\"]   ./h lr2 def 22 [all|1|2|3] [категория]"
-        echo "  ./h lr2 def 20|22 idx|idx_drop|idx_add   ./h lr2 def restore"
+        echo "  ./h indexes def 20 [all|1|2|3] [\"поставщик1\" \"поставщик2\"]   ./h indexes def 22 [all|1|2|3] [категория]"
+        echo "  ./h indexes def 20|22 idx|idx_drop|idx_add   ./h indexes def restore"
         exit 1
     fi
     case "$step" in
@@ -541,7 +541,7 @@ lr2_def() {
         idx)      run big_db_indexes/def_show_idx.sql "$1"; exit 0 ;;
         idx_drop) run big_db_indexes/def_idx_drop.sql "$1"; exit 0 ;;
         idx_add)  run big_db_indexes/def_idx_add.sql "$1"; exit 0 ;;
-        *)   echo "ОШИБКА: ./h lr2 def 20|22 [all|1|2|3|idx|idx_drop|idx_add] [параметры]  или  ./h lr2 def restore"; exit 1 ;;
+        *)   echo "ОШИБКА: ./h indexes def 20|22 [all|1|2|3|idx|idx_drop|idx_add] [параметры]  или  ./h indexes def restore"; exit 1 ;;
     esac
     # поставщики (в.20) или категория (в.22) должны быть в базе - иначе задание не запускается
     RUN_STOP=1 run big_db_indexes/def_check_args.sql "$1" "$3" "$4" || exit 1
@@ -552,7 +552,7 @@ lr2_def() {
 check_cmd ./h "$@"
 
 case "$1" in
-    # ------------------------------ ЛР1 ------------------------------
+    # ------------------------------ SALES ------------------------------
     db)
         run_pg DATA/create_DB
         run DATA/create_tables >/dev/null
@@ -569,7 +569,7 @@ case "$1" in
         done
         ;;
 
-    lr1)
+    sales)
         case "$2" in
             lan)    powershell -ExecutionPolicy Bypass -File lan_server/setup_lan.ps1 ;;
             client)
@@ -578,16 +578,16 @@ case "$1" in
                     set_addr LAN_ "$3"
                     set -- "$1" "$2" "${@:4}"
                 fi
-                if [ -z "$3" ]; then echo "Использование: ./h lr1 client [пользователь@]хост[:порт] сценарий [a1 a2 a3]"; exit 1; fi
+                if [ -z "$3" ]; then echo "Использование: ./h sales client [пользователь@]хост[:порт] сценарий [a1 a2 a3]"; exit 1; fi
                 if [ ! -f "$3" ]; then echo "ОШИБКА: сценарий $3 не найден"; exit 1; fi
                 if [ -n "$7" ]; then echo "ОШИБКА: лишние параметры: ${*:7} (у сценария не больше трёх)"; exit 1; fi
                 bat lan_server/s_lan.bat "$(cygpath -w "$3")" "$4" "$5" "$6"
                 ;;
-            *) echo "ОШИБКА: ./h lr1 lan|client"; exit 1 ;;
+            *) echo "ОШИБКА: ./h sales lan|client"; exit 1 ;;
         esac
         ;;
 
-    # сервер преподавателя в сети PMII: те же сценарии ЛР1, подключение по IP
+    # сервер преподавателя в сети PMII: те же сценарии SALES, подключение по IP
     srv)
         export PGHOST=${SRV_HOST:-192.168.1.50}
         export PGPORT=${SRV_PORT:-5432}
@@ -619,11 +619,11 @@ case "$1" in
         esac
         ;;
 
-    # ------------------------------ ЛР2 ------------------------------
-    lr2)
+    # ------------------------------ «Индексы и замеры» ------------------------------
+    indexes)
         case "$2" in
             gen)      run big_db_indexes/add_data.sql "$3" ;;
-            restore)  run big_db_indexes/restore_lr1.sql ;;
+            restore)  run big_db_indexes/restore_sales.sql ;;
             tbs)      run big_db_indexes/tablespace.sql "$3" ;;
             time)     need_variant "$3"; run big_db_indexes/time_current.sql "$3" "$4" ;;
             timing)   need_variant "$3"; run big_db_indexes/time_timing.sql "$3" "$4" ;;
@@ -635,10 +635,10 @@ case "$1" in
             copy)     need_variant "$3"; run big_db_indexes/copy_ref.sql "$3" ;;
             explain)  need_variant "$3"; run big_db_indexes/explain.sql "$3" "$4" ;;
             measure)  need_variant "$3"; run big_db_indexes/measure.sql "$3" "$4"
-                      cat "results/lr2_v$3_results.txt" ;;
-            results)  need_variant "$3"; cat "results/lr2_v$3_results.txt" ;;
-            def)      shift 2; lr2_def "$@" ;;
-            *) echo "ОШИБКА: ./h lr2 gen|restore|tbs|time|timing|idx|idx1|idx0|pk1|pk0|copy|explain|measure|results|def"; exit 1 ;;
+                      cat "results/indexes_v$3_results.txt" ;;
+            results)  need_variant "$3"; cat "results/indexes_v$3_results.txt" ;;
+            def)      shift 2; indexes_def "$@" ;;
+            *) echo "ОШИБКА: ./h indexes gen|restore|tbs|time|timing|idx|idx1|idx0|pk1|pk0|copy|explain|measure|results|def"; exit 1 ;;
         esac
         ;;
 

@@ -1,4 +1,4 @@
-# 🌐 lan_server — ЛР1: сервер PostgreSQL в локальной сети
+# 🌐 lan_server — SALES: сервер PostgreSQL в локальной сети
 
 Работа с базой [SALES](../DATA) по сети: сервер С (компьютер с PostgreSQL) и клиент К (другой компьютер с минимальным набором файлов psql). Задания вариантов — в [`tasks`](../tasks).
 
@@ -16,12 +16,12 @@
 ## Запуск
 
 ```powershell
-./help lr1 lan                                       # настроить сервер для сети (от администратора)
-./help lr1 client 192.168.0.102 tasks/v20_task1.sql 01.01.2021 31.12.2022 мебель
-./help lr1 client postgres@192.168.0.102:5432 tasks/v22_task1.sql 01.07.2019 30.06.2023 "ООО Турман"
+./help sales lan                                       # настроить сервер для сети (от администратора)
+./help sales client 192.168.0.102 tasks/v20_task1.sql 01.01.2021 31.12.2022 мебель
+./help sales client postgres@192.168.0.102:5432 tasks/v22_task1.sql 01.07.2019 30.06.2023 "ООО Турман"
 ```
 
-### Защита ЛР1 в сети PMII
+### Защита SALES в сети PMII
 
 Сервер `192.168.1.50:5432`, база `sales`, пользователь `stud` (пароль — `$env:SRV_PASS` или `pgpass.conf`):
 

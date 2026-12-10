@@ -1,6 +1,6 @@
--- Защита ЛР2: задания 1-3 подряд и итоговое сравнение времени
--- Запуск: ./help lr2 def 20 [all] [параметры]   ./help lr2 def 22 [all] [параметры]
--- Пример: ./help lr2 def 20 all "ООО Турман" "ЧП Загорье"   ./help lr2 def 22 all мебель
+-- Сравнение планов запросов: задания 1-3 подряд и итоговое сравнение времени
+-- Запуск: ./help indexes def 20 [all] [параметры]   ./help indexes def 22 [all] [параметры]
+-- Пример: ./help indexes def 20 all "ООО Турман" "ЧП Загорье"   ./help indexes def 22 all мебель
 \ir def_z1_query.sql
 \ir def_z2_noidx.sql
 \ir def_z3_idx.sql

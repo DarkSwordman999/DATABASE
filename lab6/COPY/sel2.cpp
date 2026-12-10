@@ -2,7 +2,7 @@
 // Использование: pg_dump.exe -s -t """ТОВАР""" sales | sel2.exe > cr_ТОВАР.txt
 // Отличия от исходного примера:
 //   - DROP TABLE IF EXISTS (первое копирование не завершается ошибкой);
-//   - CREATE UNLOGGED TABLE (ПРОДАЖА после ЛР2) приводится к CREATE TABLE;
+//   - CREATE UNLOGGED TABLE (ПРОДАЖА после увеличения объёма данных) приводится к CREATE TABLE;
 //   - замены в строке выполняются для всех вхождений, а не только первого.
 #include <iostream>
 #include <string>

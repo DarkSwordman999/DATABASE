@@ -1,5 +1,5 @@
--- Восстановление исходных 1000 записей ПРОДАЖА (данные ЛР1)
--- Запуск: ./help lr2 restore
+-- Восстановление исходных 1000 записей ПРОДАЖА (данные SALES)
+-- Запуск: ./help indexes restore
 \set ON_ERROR_STOP on
 SET datestyle TO 'ISO, DMY';
 TRUNCATE ПРОДАЖА;

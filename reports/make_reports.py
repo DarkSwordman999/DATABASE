@@ -1,11 +1,11 @@
-"""Генерация отчётов по ЛР1-ЛР8 для вариантов 20 и 22: reports/docx/ЛРn_вариант_NN.docx
+"""Генерация отчётов по всем разделам для вариантов 20 и 22: reports/docx/ЛРn_вариант_NN.docx
 Запуск из корня проекта: python reports/make_reports.py [номер_ЛР ...]
 Тексты сценариев берутся из репозитория, результаты - из reports/out (bash reports/capture.sh).
 """
 import re
 import sys
 
-from docgen import (MSSQL, MSVC, OS, PG, PSQL, RAR, SQLCMD, Report, out, read)
+from docgen import (MSSQL, MSVC, OS, PG, PSQL, RAR, SQLCMD, Report, out, read, report_filename)
 
 TOPICS = {
     1: "Сервер баз данных PostgreSQL в локальной сети Windows",
@@ -36,7 +36,7 @@ GOALS = {
        "программирования с использованием данных СУБД MS SQL Server.",
 }
 
-# индивидуальные задания ЛР1 (они же - задания ЛР6 на T-SQL)
+# индивидуальные задания SALES (они же - задания ЛР6 на T-SQL)
 TASKS = {
     20: [
         dict(value="сумма объёма поставок в денежном выражении (ПОСТАВКА.количество × ТОВАР.цена1)",
@@ -90,31 +90,31 @@ def defense_commands(lab, v):
             (f"./help v{v} 1 {a1}", "задание 1 с периодом и значением «Признака 1»"),
             (f"./help v{v} 2", f"tasks/v{v}_task2.sql - задание 2, параметры по умолчанию"),
             (f"./help v{v} 2 {t2['args']}", "задание 2 с периодом и значением «Признака 1»"),
-            ("./help lr1 lan", "lan_server/setup_lan.ps1 - pg_hba.conf и брандмауэр (от администратора)"),
-            (f"./help lr1 client tasks/v{v}_task1.sql", "lan_server/s_lan.bat - задание через сервер "
+            ("./help sales lan", "lan_server/setup_lan.ps1 - pg_hba.conf и брандмауэр (от администратора)"),
+            (f"./help sales client tasks/v{v}_task1.sql", "lan_server/s_lan.bat - задание через сервер "
                                                      "по адресу 192.168.0.102"),
             ("./help psql", "консоль psql (база sales)"),
         ]
     if lab == 2:
         return [
-            ("./help lr2 gen 2000000", "big_db_indexes/add_data.sql - 2 млн записей в ПРОДАЖА"),
-            ("./help lr2 tbs D:/PG_TBS", "big_db_indexes/tablespace.sql - ПРОДАЖА в табличное пространство"),
-            (f"./help lr2 time {v}", "big_db_indexes/time_current.sql - 5 замеров через CURRENT_TIME"),
-            (f"./help lr2 timing {v}", "big_db_indexes/time_timing.sql - 5 замеров через \\timing on"),
-            (f"./help lr2 idx {v}", f"big_db_indexes/idx_names.sql - индексы ПРОДАЖА и {ref}"),
-            (f"./help lr2 idx1 {v} btree", "big_db_indexes/idx_1.sql - btree-индекс по полю-ссылке"),
-            (f"./help lr2 explain {v} 1", "big_db_indexes/explain.sql - EXPLAIN / EXPLAIN ANALYZE с WHERE"),
-            (f"./help lr2 idx0 {v}", "big_db_indexes/idx_0.sql - удаление индекса"),
-            (f"./help lr2 idx1 {v} hash", "hash-индекс по тому же полю"),
-            (f"./help lr2 pk0 {v}", f"big_db_indexes/create_ref1.sql - {ref} без PRIMARY KEY"),
-            (f"./help lr2 pk1 {v}", f"big_db_indexes/create_ref0.sql - {ref} с PRIMARY KEY"),
-            (f"./help lr2 copy {v}", f"big_db_indexes/copy_ref.sql - загрузка {ref} из DATA/SOURCE"),
-            (f"./help lr2 measure {v}", f"big_db_indexes/measure.sql - протокол results/lr2_v{v}_results.txt"),
-            (f"./help lr2 results {v}", "показать протокол измерений"),
-            (f"./help lr2 def {v}", "big_db_indexes/def_z_all.sql - задание на защиту: запрос варианта, "
+            ("./help indexes gen 2000000", "big_db_indexes/add_data.sql - 2 млн записей в ПРОДАЖА"),
+            ("./help indexes tbs D:/PG_TBS", "big_db_indexes/tablespace.sql - ПРОДАЖА в табличное пространство"),
+            (f"./help indexes time {v}", "big_db_indexes/time_current.sql - 5 замеров через CURRENT_TIME"),
+            (f"./help indexes timing {v}", "big_db_indexes/time_timing.sql - 5 замеров через \\timing on"),
+            (f"./help indexes idx {v}", f"big_db_indexes/idx_names.sql - индексы ПРОДАЖА и {ref}"),
+            (f"./help indexes idx1 {v} btree", "big_db_indexes/idx_1.sql - btree-индекс по полю-ссылке"),
+            (f"./help indexes explain {v} 1", "big_db_indexes/explain.sql - EXPLAIN / EXPLAIN ANALYZE с WHERE"),
+            (f"./help indexes idx0 {v}", "big_db_indexes/idx_0.sql - удаление индекса"),
+            (f"./help indexes idx1 {v} hash", "hash-индекс по тому же полю"),
+            (f"./help indexes pk0 {v}", f"big_db_indexes/create_ref1.sql - {ref} без PRIMARY KEY"),
+            (f"./help indexes pk1 {v}", f"big_db_indexes/create_ref0.sql - {ref} с PRIMARY KEY"),
+            (f"./help indexes copy {v}", f"big_db_indexes/copy_ref.sql - загрузка {ref} из DATA/SOURCE"),
+            (f"./help indexes measure {v}", f"big_db_indexes/measure.sql - протокол results/indexes_v{v}_results.txt"),
+            (f"./help indexes results {v}", "показать протокол измерений"),
+            (f"./help indexes def {v}", "big_db_indexes/def_z_all.sql - задание на защиту: запрос варианта, "
                                     "5 замеров без индексов, индексы варианта и EXPLAIN ANALYZE"),
-            ("./help lr2 def restore", "big_db_indexes/def_restore.sql - вернуть PRIMARY KEY после защиты"),
-            ("./help lr2 restore", "big_db_indexes/restore_lr1.sql - вернуть 1000 записей ЛР1"),
+            ("./help indexes def restore", "big_db_indexes/def_restore.sql - вернуть PRIMARY KEY после защиты"),
+            ("./help indexes restore", "big_db_indexes/restore_sales.sql - вернуть 1000 записей SALES"),
         ]
     if lab == 3:
         f = "v20_vector3" if v == 20 else "v22_rational"
@@ -130,7 +130,7 @@ def defense_commands(lab, v):
         return [
             (f"./help lr4 all {v}", f"lab4/run_all.bat {v} - пп. 1-10 целиком, протокол "
                                  f"results/lr4_v{v}_protocol.txt"),
-            ("./help lr4 base", "lab4/create_base.bat - база BASE из данных ЛР1"),
+            ("./help lr4 base", "lab4/create_base.bat - база BASE из данных SALES"),
             (f"$env:LR4_VARIANT={v}; ./help lr4 tasks 0", "lab4/tasks.bat - контрольные задачи "
                                                  "task0-01..03"),
             ("./help lr4 dump1", "lab4/dump-1.bat - pg_dump в текстовый файл base_save"),
@@ -183,14 +183,14 @@ def defense_commands(lab, v):
 
 
 DEFENSE_NOTES = {
-    2: ["Команды lr2 time, timing, explain и measure требуют объёмной таблицы ПРОДАЖА "
-        "(./help lr2 gen); перед ЛР1, ЛР6 и ЛР7 исходные 1000 записей возвращаются командой "
-        "./help lr2 restore.",
+    2: ["Команды indexes time, timing, explain и measure требуют объёмной таблицы ПРОДАЖА "
+        "(./help indexes gen); перед запросами SALES, ЛР6 и ЛР7 исходные 1000 записей возвращаются командой "
+        "./help indexes restore.",
         "Каждая команда ./help перед выполнением выводит строку «>>> Файл: …» с путём "
         "выполняемого сценария, а в справке ./help у каждой команды в квадратных скобках указан "
         "её файл, поэтому на защите видно, какой сценарий открывается и где он лежит.",
         "Задание на защиту (ПРОДАЖА, ТОВАР и поставщик или категория без индексов и с индексами "
-        "варианта) выполняется командами ./help lr2 def; результаты приведены в отдельном отчёте "
+        "варианта) выполняется командами ./help indexes def; результаты приведены в отдельном отчёте "
         "«Защита_вариант_NN.txt»."],
     4: ["Каталог резервных копий - lab4/work; при нехватке места на диске C: он "
         "переопределяется переменной: $env:LR4_WORK='D:/LR4_WORK'; ./help lr4 all."],
@@ -206,11 +206,11 @@ def defense(r, num):
 
 
 # =====================================================================
-# ЛР1
+# SALES
 # =====================================================================
-def lab1(v):
+def sales(v):
     r = Report(1, TOPICS[1], v)
-    r.h1("Лабораторная работа №1")
+    r.h1("База SALES и сетевой доступ")
     intro(r, 1)
     r.software([OS, PG, PSQL])
 
@@ -292,7 +292,7 @@ def lab1(v):
     r.listing("DATA/create_DB", "DATA\\create_DB")
     r.listing("DATA/create_tables", "DATA\\create_tables", size=8)
     r.listing("DATA/load_data", "DATA\\load_data")
-    r.output("lr1_counts", "количество строк в таблицах после загрузки (helper\\counts.sql)")
+    r.output("sales_counts", "количество строк в таблицах после загрузки (helper\\counts.sql)")
     r.p("Загружено 10 таблиц; количество строк совпадает с исходными файлами каталога "
         "DATA\\SOURCE (например, ПРОДАЖА - 1000, ПОСТАВКА - 352 строки).")
 
@@ -308,9 +308,9 @@ def lab1(v):
             f"«Признак 2» - {t['f2']}. {t['note']}")
         r.listing(f"tasks/v{v}_task{i}.sql", f"сценарий задания {i} (tasks\\v{v}_task{i}.sql)",
                   size=8.5)
-        r.output(f"lr1_v{v}_{i}", f"результат задания {i} с параметрами по умолчанию: "
+        r.output(f"sales_v{v}_{i}", f"результат задания {i} с параметрами по умолчанию: "
                  f">s.bat tasks\\v{v}_task{i}.sql")
-        r.output(f"lr1_v{v}_{i}p", f"результат задания {i} с параметрами {t['args']}")
+        r.output(f"sales_v{v}_{i}p", f"результат задания {i} с параметрами {t['args']}")
     comments = {
         20: ["Задание 1: объём поставок распределён по двум категориям (мебель, одежда) и "
              "четырём кварталам - 8 значений; во всех кварталах объём поставок мебели "
@@ -339,7 +339,7 @@ def lab1(v):
 
 
 # =====================================================================
-# ЛР2
+# «Индексы и замеры»
 # =====================================================================
 def _avg_current(name):
     m = re.search(r"среднее\s*\|\s*([\d.]+)", out(name))
@@ -353,7 +353,7 @@ def _timing_ms(name):
 
 def _results_rows(v):
     rows = []
-    for line in read(f"results/lr2_v{v}_results.txt").splitlines():
+    for line in read(f"results/indexes_v{v}_results.txt").splitlines():
         parts = [p.strip() for p in line.split("|")]
         if len(parts) == 6 and re.match(r"^[\d.]+$", parts[3] or "x"):
             rows.append((parts[0] or "нет", parts[1] or "нет", parts[2] or "без WHERE",
@@ -361,29 +361,29 @@ def _results_rows(v):
     return rows
 
 
-def lab2(v):
+def indexes(v):
     ref = "ТОВАР" if v == 20 else "МАГАЗИН"
     fk = "товар" if v == 20 else "магазин"
     where = "WHERE ТОВАР.категория = 1" if v == 20 else "WHERE МАГАЗИН.название = 'Весна'"
     r = Report(2, TOPICS[2], v)
-    r.h1("Лабораторная работа №2")
+    r.h1("Индексы и замеры")
     intro(r, 2)
     r.software([OS, PG, PSQL])
     r.p(f"Индивидуальное задание варианта {v}: таблица-справочник **{ref}** "
-        f"(связь ПРОДАЖА.{fk} → {ref}.код), запрос (*) - аналог задания 1 ЛР1 варианта {v}.")
+        f"(связь ПРОДАЖА.{fk} → {ref}.код), запрос (*) - аналог задания 1 SALES варианта {v}.")
 
     r.h1("1. Увеличение количества записей в таблице ПРОДАЖА")
     r.p("Содержимое таблицы ПРОДАЖА заменяется псевдослучайными записями по аналогии со "
         "сценарием add_data_04. Диапазоны значений (годы, количество, коды магазинов, товаров "
-        "и клиентов) определяются по исходным данным ЛР1, генератор инициализируется "
+        "и клиентов) определяются по исходным данным SALES, генератор инициализируется "
         "setseed, поэтому результат воспроизводим. Число записей подобрано так, чтобы время "
         "запроса (*) было в диапазоне 0.5-10 с: при 5 млн записей оно составляло 12-18 с, "
         "поэтому выбрано **2 000 000** записей.")
     r.p("На системном диске C: недостаточно места для объёмной таблицы, поэтому ПРОДАЖА "
-        "вынесена в табличное пространство lr2_tbs на диске D: (сценарий big_db_indexes\\tablespace.sql).")
+        "вынесена в табличное пространство indexes_tbs на диске D: (сценарий big_db_indexes\\tablespace.sql).")
     r.listing("big_db_indexes/add_data.sql", "генерация записей ПРОДАЖА (big_db_indexes\\add_data.sql)", size=8.5)
     r.listing("big_db_indexes/tablespace.sql", "табличное пространство (big_db_indexes\\tablespace.sql)", size=8.5)
-    r.output("lr2_gen", "выполнение генерации: >s.bat big_db_indexes\\add_data.sql 2000000")
+    r.output("indexes_gen", "выполнение генерации: >s.bat big_db_indexes\\add_data.sql 2000000")
 
     r.h1("2. Измерение времени выполнения запроса (*)")
     r.listing(f"big_db_indexes/v{v}_query.sql", f"запрос (*) варианта {v} (big_db_indexes\\v{v}_query.sql)")
@@ -394,12 +394,12 @@ def lab2(v):
         "запроса; результат запроса отбрасывается (\\o NUL), замер повторяется 5 раз.")
     r.listing("big_db_indexes/time_current.sql", "big_db_indexes\\time_current.sql")
     r.listing("big_db_indexes/time_current_run.sql", "один замер (big_db_indexes\\time_current_run.sql)")
-    r.output(f"lr2_time_{v}", f"замеры через CURRENT_TIME: >s.bat big_db_indexes\\time_current.sql {v}")
+    r.output(f"indexes_time_{v}", f"замеры через CURRENT_TIME: >s.bat big_db_indexes\\time_current.sql {v}")
     r.h2("2.2. Команда \\timing on")
     r.listing("big_db_indexes/time_timing.sql", "big_db_indexes\\time_timing.sql")
-    r.output(f"lr2_timing_{v}", f"замеры командой \\timing on: >s.bat big_db_indexes\\time_timing.sql {v}")
-    cur = _avg_current(f"lr2_time_{v}")
-    tim = _timing_ms(f"lr2_timing_{v}")[-5:]
+    r.output(f"indexes_timing_{v}", f"замеры командой \\timing on: >s.bat big_db_indexes\\time_timing.sql {v}")
+    cur = _avg_current(f"indexes_time_{v}")
+    tim = _timing_ms(f"indexes_timing_{v}")[-5:]
     tavg = sum(tim) / len(tim) / 1000
     r.table(["Способ", "Среднее время, с"], [
         ("CURRENT_TIME (5 замеров)", f"{cur:.3f}"),
@@ -414,14 +414,14 @@ def lab2(v):
     r.h1("3. Организация индексов")
     r.h2("3.1. Просмотр индексов (аналог idx_names)")
     r.listing("big_db_indexes/idx_names.sql", "big_db_indexes\\idx_names.sql")
-    r.output(f"lr2_idx_{v}", "индексы в исходном состоянии")
+    r.output(f"indexes_idx_{v}", "индексы в исходном состоянии")
     r.p(f"Пользовательских индексов в ПРОДАЖА нет; у таблицы {ref} есть автоматически "
         f"созданный уникальный btree-индекс {ref}_pkey первичного ключа.")
     r.h2("3.2. Индексы btree и hash в таблице ПРОДАЖА (аналоги idx_1, idx_0)")
     r.listing("big_db_indexes/idx_1.sql", "создание индекса (big_db_indexes\\idx_1.sql)")
     r.listing("big_db_indexes/idx_0.sql", "удаление индекса (big_db_indexes\\idx_0.sql)")
-    r.output(f"lr2_idx1_{v}", f"создание btree-индекса: >s.bat big_db_indexes\\idx_1.sql {v} btree")
-    r.output(f"lr2_idx0_{v}", f"удаление индекса: >s.bat big_db_indexes\\idx_0.sql {v}")
+    r.output(f"indexes_idx1_{v}", f"создание btree-индекса: >s.bat big_db_indexes\\idx_1.sql {v} btree")
+    r.output(f"indexes_idx0_{v}", f"удаление индекса: >s.bat big_db_indexes\\idx_0.sql {v}")
     r.p(f"btree-индекс по полю ПРОДАЖА.{fk} строится за несколько секунд. Hash-индекс по тому "
         f"же полю строился около 5 минут: поле имеет всего {10 if v == 20 else 5} различных "
         "значений, и в каждой корзине hash-индекса образуется длинная цепочка страниц "
@@ -430,20 +430,20 @@ def lab2(v):
     r.listing("big_db_indexes/create_ref0.sql", f"{ref} с PRIMARY KEY (big_db_indexes\\create_ref0.sql)", size=8.5)
     r.listing("big_db_indexes/create_ref1.sql", f"{ref} без PRIMARY KEY (big_db_indexes\\create_ref1.sql)", size=8.5)
     r.listing("big_db_indexes/copy_ref.sql", "загрузка справочника (big_db_indexes\\copy_ref.sql)")
-    r.output(f"lr2_pk0_{v}", f"справочник без ключа: >s.bat big_db_indexes\\create_ref1.sql {v}")
-    r.output(f"lr2_pk1_{v}", f"справочник с ключом: >s.bat big_db_indexes\\create_ref0.sql {v}")
+    r.output(f"indexes_pk0_{v}", f"справочник без ключа: >s.bat big_db_indexes\\create_ref1.sql {v}")
+    r.output(f"indexes_pk1_{v}", f"справочник с ключом: >s.bat big_db_indexes\\create_ref0.sql {v}")
     r.p(f"При пересоздании {ref} без PRIMARY KEY исчезает и индекс {ref}_pkey, при "
         f"восстановлении ключа индекс создаётся автоматически.")
 
     r.h1("4. Анализ плана запроса командами EXPLAIN и EXPLAIN ANALYZE")
     r.listing("big_db_indexes/explain.sql", "big_db_indexes\\explain.sql")
-    r.output(f"lr2_explain_{v}", f"план запроса с условием WHERE и btree-индексом: "
+    r.output(f"indexes_explain_{v}", f"план запроса с условием WHERE и btree-индексом: "
              f">s.bat big_db_indexes\\explain.sql {v} 1", size=7.5)
     r.p("Для измерений при всех сочетаниях индексов разработан сценарий measure.sql: запрос "
         "выполняется командой EXPLAIN (ANALYZE, FORMAT JSON) внутри функции PL/pgSQL, из плана "
         "извлекаются стоимость (Total Cost) и время (Execution Time). Для каждого сочетания "
         "выполняется прогревочный и три учитываемых прогона; протокол записывается в "
-        f"results\\lr2_v{v}_results.txt.")
+        f"results\\indexes_v{v}_results.txt.")
     r.listing("big_db_indexes/measure.sql", "протокол измерений (big_db_indexes\\measure.sql)", size=8)
     r.table(["Индекс П", "Индекс Т", "Условие", "cost", "Время, мс", "Среднее, мс"],
             _results_rows(v), f"Протокол измерений (Индекс П - ПРОДАЖА.{fk}, "
@@ -618,9 +618,9 @@ def lab4(v):
     intro(r, 4)
     r.software([OS, PG, ("Утилиты", "pg_dump 18.6, psql 18.6"), RAR])
     r.p("База данных BASE 4-го семестра не сохранилась, поэтому в качестве BASE используется "
-        "база base с данными SALES из ЛР1 (lab4\\create_base.bat). Контрольные прикладные задачи "
-        f"варианта {v}: task-01 - задание 1 ЛР1 варианта {v} (tasks\\v{v}_task1.sql), task-02 - "
-        f"задание 2 ЛР1 варианта {v} (tasks\\v{v}_task2.sql), task-03 - контроль количества строк во всех таблицах (вывод 8-21 строка). "
+        "база base с данными SALES из исходного набора SALES (lab4\\create_base.bat). Контрольные прикладные задачи "
+        f"варианта {v}: task-01 - задание 1 SALES варианта {v} (tasks\\v{v}_task1.sql), task-02 - "
+        f"задание 2 SALES варианта {v} (tasks\\v{v}_task2.sql), task-03 - контроль количества строк во всех таблицах (вывод 8-21 строка). "
         f"Вариант передаётся параметром: lab4\run_all.bat {v}.")
     r.h1("1. Командные файлы")
     r.listing("lab4/config.bat", "переменные окружения (lab4\\config.bat)")
@@ -748,7 +748,7 @@ def lab6(v):
     r.listing("lab6/COPY/create_DB", "создание базы SALES (COPY\\create_DB)")
     r.p("pg_dump_str.bat выводит структуру таблицы утилитой pg_dump, фильтр sel2.exe переводит "
         "её в синтаксис T-SQL. В sel2.cpp добавлены DROP TABLE IF EXISTS и обработка CREATE "
-        "UNLOGGED TABLE (таблица ПРОДАЖА после ЛР2). pg_dump_data.bat выгружает данные в "
+        "UNLOGGED TABLE (таблица ПРОДАЖА после увеличения объёма данных). pg_dump_data.bat выгружает данные в "
         "кодировке WIN1251 с разделителем «табуляция». Шаблон BULK_ загружает файл командой "
         "BULK INSERT; имя таблицы и каталог передаются переменными окружения table и copydir.")
     r.listing("lab6/COPY/pg_dump_str.bat", "pg_dump_str.bat", size=8)
@@ -781,7 +781,7 @@ def lab6(v):
                  size=8.5)
         if i == 1:
             r.output(f"lr6_v{v}_1p", f"результат с параметрами {t['args']}", size=8.5)
-    r.p("Результаты всех заданий совпадают с результатами тех же заданий в PostgreSQL (ЛР1). "
+    r.p("Результаты всех заданий совпадают с результатами тех же заданий в PostgreSQL (SALES). "
         "Отличия T-SQL: DATEPART вместо EXTRACT, CHOOSE для названий, SET DATEFIRST 1 для "
         "нумерации дней недели с понедельника, CONVERT(date, …, 104) для дат ДД.ММ.ГГГГ.")
     defense(r, 4)
@@ -951,7 +951,7 @@ def lab8(v):
     return r
 
 
-BUILDERS = {1: lab1, 2: lab2, 3: lab3, 4: lab4, 5: lab5, 6: lab6, 7: lab7, 8: lab8}
+BUILDERS = {1: sales, 2: indexes, 3: lab3, 4: lab4, 5: lab5, 6: lab6, 7: lab7, 8: lab8}
 
 if __name__ == "__main__":
     labs = [int(a) for a in sys.argv[1:]] or sorted(BUILDERS)
@@ -959,5 +959,5 @@ if __name__ == "__main__":
         for variant in (20, 22):
             r = BUILDERS[lab](variant)
             r.h_appendix()
-            path = r.save(f"ЛР{lab}_вариант_{variant}.docx")
+            path = r.save(report_filename(lab, variant))
             print(path)

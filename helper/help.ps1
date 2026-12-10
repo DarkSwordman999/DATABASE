@@ -390,8 +390,8 @@ $A = $Argv + @('', '', '', '', '', '', '', '') | ForEach-Object { [string]$_ }
 # справка по блокам: $Help.<блок> - один раздел (./help short <блок>), ./help - все разделы;
 # блок taxi - таблица helper/menu.txt (Show-Menu)
 $Help = [ordered]@{}
-$Help.lr1 = @'
-================== ЛР1: БАЗА И ЗАДАНИЯ ==================
+$Help.sales = @'
+================== SALES: БАЗА И ЗАДАНИЯ ==================
   ./help db              - создать БД sales, таблицы и загрузить данные  [DATA/create_DB, DATA/create_tables, DATA/load_data]
   ./help counts          - количество строк в таблицах  [helper/counts.sql]
   ./help v20 1 [дата1 дата2 [категория]]  - в.20: объём поставок по категории и кварталу  [tasks/v20_task1.sql]
@@ -403,10 +403,10 @@ $Help.lr1 = @'
   ./help v22 2 [год1 год2 [время года]]   - в.22: затраты клиентов по сезону и полу  [tasks/v22_task2.sql]
                                          пример: ./help v22 2 2018 2022 зима
   ./help all             - все 4 задания с параметрами по умолчанию  [tasks/*.sql]
-  ./help lr1 lan         - настроить pg_hba.conf и брандмауэр для сети (от администратора)  [lan_server/setup_lan.ps1]
-  ./help lr1 client [адрес] сценарий [a1 a2 a3] - сценарий через s_lan.bat на сервере в сети (по умолч. postgres@192.168.0.102:5432)  [lan_server/s_lan.bat]
-                                         пример: ./help lr1 client 192.168.0.102 tasks/v20_task1.sql 01.01.2021 31.12.2022 мебель
-                                                 ./help lr1 client postgres@192.168.0.102:5432 tasks/v22_task1.sql 01.07.2019 30.06.2023 "ООО Турман"
+  ./help sales lan         - настроить pg_hba.conf и брандмауэр для сети (от администратора)  [lan_server/setup_lan.ps1]
+  ./help sales client [адрес] сценарий [a1 a2 a3] - сценарий через s_lan.bat на сервере в сети (по умолч. postgres@192.168.0.102:5432)  [lan_server/s_lan.bat]
+                                         пример: ./help sales client 192.168.0.102 tasks/v20_task1.sql 01.01.2021 31.12.2022 мебель
+                                                 ./help sales client postgres@192.168.0.102:5432 tasks/v22_task1.sql 01.07.2019 30.06.2023 "ООО Турман"
   ./help srv [адрес] [check]   - сервер в сети PMII (по умолч. stud@192.168.1.50:5432): подключение и таблицы  [lan_server/check_server.sql]
                                          пример: ./help srv 192.168.1.50 check
   ./help srv [адрес] v20|v22 1|2 [параметры] - задание варианта на сервере в сети  [tasks/vNN_taskN.sql]
@@ -415,55 +415,55 @@ $Help.lr1 = @'
   ./help srv [адрес] all       - проверка и все 4 задания на сервере; ./help srv [адрес] psql - консоль
   (адрес - [пользователь@]хост[:порт]; пароль - $env:SRV_PASS или pgpass.conf)
 '@
-$Help.lr2 = @'
-================== ЛР2: ОБЪЁМНАЯ БД, ИНДЕКСЫ, EXPLAIN, ЗАЩИТА ЛР2 ==================
-  ./help lr2 gen [N]           - ПРОДАЖА: N псевдослучайных записей (по умолч. 2 000 000)  [big_db_indexes/add_data.sql]
-                                         пример: ./help lr2 gen 2000000
-  ./help lr2 restore           - вернуть 1000 записей ПРОДАЖА из ЛР1  [big_db_indexes/restore_lr1.sql]
-  ./help lr2 tbs [каталог]     - вынести ПРОДАЖА в табличное пространство (D:/PG_TBS)  [big_db_indexes/tablespace.sql]
-                                         пример: ./help lr2 tbs D:/PG_TBS
-  ./help lr2 time 20|22 [замеров]   - время запроса (*) по CURRENT_TIME (по умолч. 5 замеров)  [big_db_indexes/time_current.sql, запрос big_db_indexes/vNN_query.sql]
-                                         пример: ./help lr2 time 20 5      ./help lr2 time 22 10
-  ./help lr2 timing 20|22 [замеров] - время запроса (*) по \timing on (по умолч. 5 замеров)  [big_db_indexes/time_timing.sql, запрос big_db_indexes/vNN_query.sql]
-                                         пример: ./help lr2 timing 20 5    ./help lr2 timing 22 10
-  ./help lr2 idx 20|22         - индексы ПРОДАЖА и таблицы-справочника  [big_db_indexes/idx_names.sql]
-                                         пример: ./help lr2 idx 20      ./help lr2 idx 22
-  ./help lr2 idx1 20|22 [btree|hash] - создать индекс ПРОДАЖА по полю-ссылке (по умолч. btree)  [big_db_indexes/idx_1.sql]
-                                         пример: ./help lr2 idx1 20 btree      ./help lr2 idx1 22 hash
-  ./help lr2 idx0 20|22        - удалить индекс ПРОДАЖА по полю-ссылке  [big_db_indexes/idx_0.sql]
-                                         пример: ./help lr2 idx0 20      ./help lr2 idx0 22
-  ./help lr2 pk1 20|22         - справочник с PRIMARY KEY  [big_db_indexes/create_ref0.sql]
-                                         пример: ./help lr2 pk1 20      ./help lr2 pk1 22
-  ./help lr2 pk0 20|22         - справочник без PRIMARY KEY  [big_db_indexes/create_ref1.sql]
-                                         пример: ./help lr2 pk0 20      ./help lr2 pk0 22
-  ./help lr2 copy 20|22        - перезагрузить справочник из DATA/SOURCE  [big_db_indexes/copy_ref.sql]
-                                         пример: ./help lr2 copy 20      ./help lr2 copy 22
-  ./help lr2 explain 20|22 [1] - EXPLAIN / EXPLAIN ANALYZE (1 - с WHERE)  [big_db_indexes/explain.sql, запрос big_db_indexes/vNN_config.sql]
-                                         пример: ./help lr2 explain 20 1      ./help lr2 explain 22
-  ./help lr2 measure 20|22 [прогонов] - протокол замеров (по умолч. 3 прогона) -> results/lr2_vNN_results.txt  [big_db_indexes/measure.sql, запросы big_db_indexes/vNN_config.sql]
-                                         пример: ./help lr2 measure 20 3      ./help lr2 measure 22 5
-  ./help lr2 results 20|22     - показать протокол замеров  [results/lr2_vNN_results.txt]
-                                         пример: ./help lr2 results 20      ./help lr2 results 22
+$Help.indexes = @'
+================== ПРОИЗВОДИТЕЛЬНОСТЬ: ОБЪЁМНАЯ БД, ИНДЕКСЫ, EXPLAIN, СРАВНЕНИЕ ПЛАНОВ ==================
+  ./help indexes gen [N]           - ПРОДАЖА: N псевдослучайных записей (по умолч. 2 000 000)  [big_db_indexes/add_data.sql]
+                                         пример: ./help indexes gen 2000000
+  ./help indexes restore           - вернуть 1000 записей ПРОДАЖА из исходного набора SALES  [big_db_indexes/restore_sales.sql]
+  ./help indexes tbs [каталог]     - вынести ПРОДАЖА в табличное пространство (D:/PG_TBS)  [big_db_indexes/tablespace.sql]
+                                         пример: ./help indexes tbs D:/PG_TBS
+  ./help indexes time 20|22 [замеров]   - время запроса (*) по CURRENT_TIME (по умолч. 5 замеров)  [big_db_indexes/time_current.sql, запрос big_db_indexes/vNN_query.sql]
+                                         пример: ./help indexes time 20 5      ./help indexes time 22 10
+  ./help indexes timing 20|22 [замеров] - время запроса (*) по \timing on (по умолч. 5 замеров)  [big_db_indexes/time_timing.sql, запрос big_db_indexes/vNN_query.sql]
+                                         пример: ./help indexes timing 20 5    ./help indexes timing 22 10
+  ./help indexes idx 20|22         - индексы ПРОДАЖА и таблицы-справочника  [big_db_indexes/idx_names.sql]
+                                         пример: ./help indexes idx 20      ./help indexes idx 22
+  ./help indexes idx1 20|22 [btree|hash] - создать индекс ПРОДАЖА по полю-ссылке (по умолч. btree)  [big_db_indexes/idx_1.sql]
+                                         пример: ./help indexes idx1 20 btree      ./help indexes idx1 22 hash
+  ./help indexes idx0 20|22        - удалить индекс ПРОДАЖА по полю-ссылке  [big_db_indexes/idx_0.sql]
+                                         пример: ./help indexes idx0 20      ./help indexes idx0 22
+  ./help indexes pk1 20|22         - справочник с PRIMARY KEY  [big_db_indexes/create_ref0.sql]
+                                         пример: ./help indexes pk1 20      ./help indexes pk1 22
+  ./help indexes pk0 20|22         - справочник без PRIMARY KEY  [big_db_indexes/create_ref1.sql]
+                                         пример: ./help indexes pk0 20      ./help indexes pk0 22
+  ./help indexes copy 20|22        - перезагрузить справочник из DATA/SOURCE  [big_db_indexes/copy_ref.sql]
+                                         пример: ./help indexes copy 20      ./help indexes copy 22
+  ./help indexes explain 20|22 [1] - EXPLAIN / EXPLAIN ANALYZE (1 - с WHERE)  [big_db_indexes/explain.sql, запрос big_db_indexes/vNN_config.sql]
+                                         пример: ./help indexes explain 20 1      ./help indexes explain 22
+  ./help indexes measure 20|22 [прогонов] - протокол замеров (по умолч. 3 прогона) -> results/indexes_vNN_results.txt  [big_db_indexes/measure.sql, запросы big_db_indexes/vNN_config.sql]
+                                         пример: ./help indexes measure 20 3      ./help indexes measure 22 5
+  ./help indexes results 20|22     - показать протокол замеров  [results/indexes_vNN_results.txt]
+                                         пример: ./help indexes results 20      ./help indexes results 22
   (запрос (*) и настройки варианта: big_db_indexes/vNN_query.sql, big_db_indexes/vNN_config.sql, big_db_indexes/config.sql)
-  --- защита ЛР2: индексы и время запроса варианта (big_db_indexes/def_*.sql) ---
-  ./help lr2 def 20 [all] ["поставщик1" "поставщик2"] - в.20: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]
-                                         пример: ./help lr2 def 20 all "ООО Турман" "ЧП Загорье"
-  ./help lr2 def 22 [all] [категория]  - в.22: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]
-                                         пример: ./help lr2 def 22 all мебель
-  ./help lr2 def 20|22 1 [параметры] - 1) запрос варианта и результат  [big_db_indexes/def_z1_query.sql, запрос big_db_indexes/def_vNN_query.sql]
-                                         пример: ./help lr2 def 20 1 "ООО Турман" "ЧП Загорье"      ./help lr2 def 22 1 мебель
-  ./help lr2 def 20|22 2 [параметры] - 2) в.20 без индексов (показ: индексов 0, в плане не используются), в.22 с индексом ПРОДАЖА(товар) btree: 5 замеров в мс, минимум, EXPLAIN ANALYZE  [big_db_indexes/def_z2_noidx.sql, запрос big_db_indexes/def_vNN_query.sql]
-                                         пример: ./help lr2 def 20 2 "ООО Турман" "ЧП Загорье"      ./help lr2 def 22 2 мебель
-  ./help lr2 def 20|22 3 [параметры] - 3) индексы варианта, 5 замеров в мс, минимум, EXPLAIN ANALYZE, использование индексов в плане  [big_db_indexes/def_z3_idx.sql, запрос big_db_indexes/def_vNN_query.sql]
-                                         пример: ./help lr2 def 20 3 "ООО Турман" "ЧП Загорье"      ./help lr2 def 22 3 мебель
-  ./help lr2 def 20|22 idx         - индексы таблиц запроса варианта  [big_db_indexes/def_show_idx.sql]
-                                         пример: ./help lr2 def 20 idx      ./help lr2 def 22 idx
-  ./help lr2 def 20|22 idx_drop    - удалить индексы задания 3 своего варианта (def20_* / def22_*), остальные и PRIMARY KEY не трогаются  [big_db_indexes/def_idx_drop.sql]
-                                         пример: ./help lr2 def 20 idx_drop      ./help lr2 def 22 idx_drop
-  ./help lr2 def 20|22 idx_add     - создать индексы задания 3 своего варианта (def20_* / def22_*) без замеров  [big_db_indexes/def_idx_add.sql]
-                                         пример: ./help lr2 def 20 idx_add      ./help lr2 def 22 idx_add
-  ./help lr2 def restore           - удалить индексы защиты, вернуть PRIMARY KEY  [big_db_indexes/def_restore.sql]
-  (нужна объёмная ПРОДАЖА: ./help lr2 gen; в.20 по умолч. "ООО Турман" "ЧП Загорье", в.22 - мебель)
+  --- сравнение планов запросов: индексы и время запроса варианта (big_db_indexes/def_*.sql) ---
+  ./help indexes def 20 [all] ["поставщик1" "поставщик2"] - в.20: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]
+                                         пример: ./help indexes def 20 all "ООО Турман" "ЧП Загорье"
+  ./help indexes def 22 [all] [категория]  - в.22: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]
+                                         пример: ./help indexes def 22 all мебель
+  ./help indexes def 20|22 1 [параметры] - 1) запрос варианта и результат  [big_db_indexes/def_z1_query.sql, запрос big_db_indexes/def_vNN_query.sql]
+                                         пример: ./help indexes def 20 1 "ООО Турман" "ЧП Загорье"      ./help indexes def 22 1 мебель
+  ./help indexes def 20|22 2 [параметры] - 2) в.20 без индексов (показ: индексов 0, в плане не используются), в.22 с индексом ПРОДАЖА(товар) btree: 5 замеров в мс, минимум, EXPLAIN ANALYZE  [big_db_indexes/def_z2_noidx.sql, запрос big_db_indexes/def_vNN_query.sql]
+                                         пример: ./help indexes def 20 2 "ООО Турман" "ЧП Загорье"      ./help indexes def 22 2 мебель
+  ./help indexes def 20|22 3 [параметры] - 3) индексы варианта, 5 замеров в мс, минимум, EXPLAIN ANALYZE, использование индексов в плане  [big_db_indexes/def_z3_idx.sql, запрос big_db_indexes/def_vNN_query.sql]
+                                         пример: ./help indexes def 20 3 "ООО Турман" "ЧП Загорье"      ./help indexes def 22 3 мебель
+  ./help indexes def 20|22 idx         - индексы таблиц запроса варианта  [big_db_indexes/def_show_idx.sql]
+                                         пример: ./help indexes def 20 idx      ./help indexes def 22 idx
+  ./help indexes def 20|22 idx_drop    - удалить индексы задания 3 своего варианта (def20_* / def22_*), остальные и PRIMARY KEY не трогаются  [big_db_indexes/def_idx_drop.sql]
+                                         пример: ./help indexes def 20 idx_drop      ./help indexes def 22 idx_drop
+  ./help indexes def 20|22 idx_add     - создать индексы задания 3 своего варианта (def20_* / def22_*) без замеров  [big_db_indexes/def_idx_add.sql]
+                                         пример: ./help indexes def 20 idx_add      ./help indexes def 22 idx_add
+  ./help indexes def restore           - удалить индексы защиты, вернуть PRIMARY KEY  [big_db_indexes/def_restore.sql]
+  (нужна объёмная ПРОДАЖА: ./help indexes gen; в.20 по умолч. "ООО Турман" "ЧП Загорье", в.22 - мебель)
   (параметры проверяются до запуска: поставщики - из ПОСТАВЩИК и разные, категория - из КАТЕГОРИЯ; при ошибке - список допустимых)
 '@
 $Help.lr3 = @'
@@ -482,7 +482,7 @@ $Help.lr4 = @'
 ================== ЛР4: РЕЗЕРВНОЕ КОПИРОВАНИЕ ==================
   ./help lr4 all [20|22 [каталог]] - пп. 1-10 целиком -> results/lr4_vNN_protocol.txt  [lab4/run_all.bat]
                                          пример: ./help lr4 all 20      ./help lr4 all 22 D:/LR4_WORK
-  ./help lr4 base [база]       - создать базу (по умолч. base) из данных ЛР1  [lab4/create_base.bat]
+  ./help lr4 base [база]       - создать базу (по умолч. base) из данных SALES  [lab4/create_base.bat]
                                          пример: ./help lr4 base base
   ./help lr4 tasks N [база] [20|22] - контрольные задачи варианта -> taskN-01..03  [lab4/tasks.bat]
                                          пример: ./help lr4 tasks 0 base 20      ./help lr4 tasks 0 base 22
@@ -571,8 +571,8 @@ function Show-Short {
   ПАБД: КРАТКАЯ СПРАВКА ПО БЛОКАМ (ВАРИАНТЫ 20 И 22)
 =============================================
   Вывести подсказку только по одному блоку (лабораторной):
-  ./help short lr1       - ЛР1: база, задания вариантов, сервер в сети (db, counts, v20, v22, all, lr1, srv)
-  ./help short lr2       - ЛР2: объёмная БД, индексы, EXPLAIN и защита ЛР2 (lr2 ..., lr2 def ...)
+  ./help short sales       - SALES: база, задания вариантов, сервер в сети (db, counts, v20, v22, all, sales, srv)
+  ./help short indexes       - Индексы и замеры: объёмная БД, индексы, EXPLAIN и сравнение планов запросов (indexes ..., indexes def ...)
   ./help short lr3       - ЛР3: пользовательские типы и защита ЛР3 (lr3 ..., lr3 def ...)
   ./help short lr4       - ЛР4: резервное копирование и защита ЛР4 (lr4 ..., lr4 def ...)
   ./help short lr5       - ЛР5: функции на C (lr5 ...)
@@ -582,14 +582,14 @@ function Show-Short {
   ./help short taxi      - база SALES: аналоги команд TAXI-db (01 ... 204)  [helper/menu.txt]
   ./help short sql       - запуск SQL-файлов, консоль psql, отчёты, дерево проекта (файл.sql, psql, reports, tree)
 
-  пример: ./help short lr2      ./help short 2   (номер лабораторной 1-8 = lr1-lr8)
+  пример: ./help short sales      ./help short indexes
   ./help                 - вся справка сразу (без примеров запуска)
   ./help example         - вся справка сразу с примерами запуска
 '@
 }
 
 if ($A[0] -eq 'short') {
-    $blk = if ($A[1] -match '^[1-8]$') { 'lr' + $A[1] } else { $A[1] }
+    $blk = if ($A[1] -match '^[3-8]$') { 'lr' + $A[1] } else { $A[1] }
     if (-not $blk) { Show-Short }
     elseif ($blk -eq 'taxi') { Show-Menu }
     elseif ($Help.Contains($blk)) { Say $Help[$blk] }
@@ -618,13 +618,13 @@ if (-not $A[0] -or $A[0] -eq 'example') {
 =============================================
   В [] - файл, который выполняет команда; при запуске он выводится строкой ">>> Файл: ...".
   Обработчик каждой команды - helper/help.ps1 (switch, ветвь с именем команды).
-  Справка по одному блоку (лабораторной): ./help short - список блоков, ./help short lr2 - только ЛР2.
+  Справка по одному блоку (лабораторной): ./help short - список блоков, ./help short indexes - только «Индексы и замеры».
   Параметры проверяются до запуска: число, формат (даты, годы, числа, 20|22), значения из базы
   (категория, поставщик, коды); при ошибке команда не выполняется [helper/args.txt, helper/menu.txt].
 '@
     if ($Ex) { Say '  Справка с примерами запуска; без примеров: ./help' }
     else     { Say '  Справка без примеров запуска; с примерами: ./help example, по блоку: ./help short <блок>' }
-    foreach ($k in 'lr1', 'lr2', 'lr3', 'lr4', 'lr5', 'lr6', 'lr7', 'lr8') { Say ''; Say-Help $Help[$k] }
+    foreach ($k in 'sales', 'indexes', 'lr3', 'lr4', 'lr5', 'lr6', 'lr7', 'lr8') { Say ''; Say-Help $Help[$k] }
     Show-Menu -NoExample:(-not $Ex)
     Say ''
     Say-Help $Help.sql
@@ -675,7 +675,7 @@ if ($hit) {
 Check-Cmd './help' $Argv
 
 switch ($A[0]) {
-    # ------------------------------ ЛР1 ------------------------------
+    # ------------------------------ SALES ------------------------------
     'db' {
         Run-Pg 'DATA/create_DB'
         Run 'DATA/create_tables' -Quiet
@@ -692,7 +692,7 @@ switch ($A[0]) {
         }
     }
 
-    'lr1' {
+    'sales' {
         switch ($A[1]) {
             'lan'    { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File lan_server/setup_lan.ps1 }
             'client' {
@@ -702,7 +702,7 @@ switch ($A[0]) {
                     Set-Addr 'LAN_' $A[2]
                     $A = @($A[0], $A[1]) + $A[3..($A.Count - 1)]
                 }
-                if (-not $A[2]) { Say 'Использование: ./help lr1 client [пользователь@]хост[:порт] сценарий [a1 a2 a3]'; exit 1 }
+                if (-not $A[2]) { Say 'Использование: ./help sales client [пользователь@]хост[:порт] сценарий [a1 a2 a3]'; exit 1 }
                 if (-not (Test-Path -LiteralPath $A[2] -PathType Leaf)) { Say "ОШИБКА: сценарий $($A[2]) не найден"; exit 1 }
                 if ($A[6]) {
                     Say ('ОШИБКА: лишние параметры: ' + (($A[6..($A.Count - 1)] | Where-Object { $_ }) -join ' ') + ' (у сценария не больше трёх)')
@@ -710,11 +710,11 @@ switch ($A[0]) {
                 }
                 Bat 'lan_server/s_lan.bat' @(($A[2] -replace '/', '\'), $A[3], $A[4], $A[5])
             }
-            default  { Say 'ОШИБКА: ./help lr1 lan|client'; exit 1 }
+            default  { Say 'ОШИБКА: ./help sales lan|client'; exit 1 }
         }
     }
 
-    # сервер преподавателя в сети PMII: те же сценарии ЛР1, подключение по IP
+    # сервер преподавателя в сети PMII: те же сценарии SALES, подключение по IP
     'srv' {
         $env:PGHOST     = if ($env:SRV_HOST) { $env:SRV_HOST } else { '192.168.1.50' }
         $env:PGPORT     = if ($env:SRV_PORT) { $env:SRV_PORT } else { '5432' }
@@ -748,12 +748,12 @@ switch ($A[0]) {
         }
     }
 
-    # ------------------------------ ЛР2 ------------------------------
-    'lr2' {
+    # ------------------------------ «Индексы и замеры» ------------------------------
+    'indexes' {
         $v = $A[2]
         switch ($A[1]) {
             'gen'     { Run 'big_db_indexes/add_data.sql' $A[2] }
-            'restore' { Run 'big_db_indexes/restore_lr1.sql' }
+            'restore' { Run 'big_db_indexes/restore_sales.sql' }
             'tbs'     { Run 'big_db_indexes/tablespace.sql' $A[2] }
             'time'    { Need-Variant $v; Run 'big_db_indexes/time_current.sql' $v $A[3] }
             'timing'  { Need-Variant $v; Run 'big_db_indexes/time_timing.sql' $v $A[3] }
@@ -765,12 +765,12 @@ switch ($A[0]) {
             'copy'    { Need-Variant $v; Run 'big_db_indexes/copy_ref.sql' $v }
             'explain' { Need-Variant $v; Run 'big_db_indexes/explain.sql' $v $A[3] }
             'measure' { Need-Variant $v; Run 'big_db_indexes/measure.sql' $v $A[3]
-                        Show-Text "results/lr2_v$($v)_results.txt" }
-            'results' { Need-Variant $v; Show-Text "results/lr2_v$($v)_results.txt" }
-            # защита ЛР2: ./help lr2 def 20|22 [шаг] [параметры] (big_db_indexes/def_*.sql)
+                        Show-Text "results/indexes_v$($v)_results.txt" }
+            'results' { Need-Variant $v; Show-Text "results/indexes_v$($v)_results.txt" }
+            # сравнение планов запросов: ./help indexes def 20|22 [шаг] [параметры] (big_db_indexes/def_*.sql)
             'def'     {
                 if ($A[2] -eq 'restore') {
-                    if ($Argv.Count -gt 3) { Say 'ОШИБКА: у ./help lr2 def restore нет параметров'; exit 1 }
+                    if ($Argv.Count -gt 3) { Say 'ОШИБКА: у ./help indexes def restore нет параметров'; exit 1 }
                     Run 'big_db_indexes/def_restore.sql'
                 }
                 else {
@@ -783,15 +783,15 @@ switch ($A[0]) {
                     $max = if ($idxFile) { 4 } elseif ($v -eq '20') { 6 } else { 5 }
                     if ($Argv.Count -gt $max) {
                         Say ('ОШИБКА: лишние параметры: ' + ($Argv[$max..($Argv.Count - 1)] -join ' '))
-                        Say '  ./help lr2 def 20 [all|1|2|3] ["поставщик1" "поставщик2"]   ./help lr2 def 22 [all|1|2|3] [категория]'
-                        Say '  ./help lr2 def 20|22 idx|idx_drop|idx_add   ./help lr2 def restore'
+                        Say '  ./help indexes def 20 [all|1|2|3] ["поставщик1" "поставщик2"]   ./help indexes def 22 [all|1|2|3] [категория]'
+                        Say '  ./help indexes def 20|22 idx|idx_drop|idx_add   ./help indexes def restore'
                         exit 1
                     }
                     $file = @{ 'all' = 'big_db_indexes/def_z_all.sql'; '1' = 'big_db_indexes/def_z1_query.sql'
                                '2' = 'big_db_indexes/def_z2_noidx.sql'; '3' = 'big_db_indexes/def_z3_idx.sql' }[$step]
                     if ($idxFile) { Run $idxFile $v }
                     elseif (-not $file) {
-                        Say 'ОШИБКА: ./help lr2 def 20|22 [all|1|2|3|idx|idx_drop|idx_add] [параметры]  или  ./help lr2 def restore'
+                        Say 'ОШИБКА: ./help indexes def 20|22 [all|1|2|3|idx|idx_drop|idx_add] [параметры]  или  ./help indexes def restore'
                         exit 1
                     }
                     else {
@@ -802,7 +802,7 @@ switch ($A[0]) {
                     }
                 }
             }
-            default   { Say 'ОШИБКА: ./help lr2 gen|restore|tbs|time|timing|idx|idx1|idx0|pk1|pk0|copy|explain|measure|results|def'; exit 1 }
+            default   { Say 'ОШИБКА: ./help indexes gen|restore|tbs|time|timing|idx|idx1|idx0|pk1|pk0|copy|explain|measure|results|def'; exit 1 }
         }
     }
 

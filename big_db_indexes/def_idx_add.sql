@@ -1,10 +1,10 @@
--- Защита ЛР2: создание индексов задания 3 своего варианта (def20_* / def22_*) без замеров
+-- Сравнение планов запросов: создание индексов задания 3 своего варианта (def20_* / def22_*) без замеров
 -- и EXPLAIN ANALYZE; индексы другого варианта удаляются в def_config.sql
 --   в.20: ПРОДАЖА(товар) btree, ТОВАР(код) hash, ТОВАР(поставщик) hash, ПОСТАВЩИК(название) btree
 --   в.22: ПРОДАЖА(товар) btree, ТОВАР(код) hash, ТОВАР(категория) hash, КАТЕГОРИЯ(наименование) hash
 -- Уже существующие индексы не пересоздаются (IF NOT EXISTS)
--- Запуск: ./help lr2 def 20|22 idx_add
--- Пример: ./help lr2 def 20 idx_add      ./help lr2 def 22 idx_add
+-- Запуск: ./help indexes def 20|22 idx_add
+-- Пример: ./help indexes def 20 idx_add      ./help indexes def 22 idx_add
 \set QUIET on
 \ir def_config.sql
 \set QUIET off

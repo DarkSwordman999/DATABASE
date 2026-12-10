@@ -1,6 +1,6 @@
 @ECHO OFF
 REM run_all.bat [20|22] - ЛР4 целиком: копирование базы BASE и восстановление (пп. 1-10 задания)
-REM Контрольные задачи - задания ЛР1 указанного варианта (по умолчанию 20) и подсчёт строк.
+REM Контрольные задачи - задания SALES указанного варианта (по умолчанию 20) и подсчёт строк.
 REM Протокол: lab4\run_all.bat 20 > results\lr4_v20_protocol.txt   (или ./help lr4 all 20)
 CALL "%~dp0config.bat"
 SET "LR4_VARIANT=%~1"
@@ -9,7 +9,7 @@ ECHO ЛР4, вариант %LR4_VARIANT%
 SET "L=%~dp0"
 SET "PSQL="%PGBIN%\psql.exe" -q -X -d postgres"
 
-ECHO ===== 0. База BASE (%BASE%) из данных ЛР1
+ECHO ===== 0. База BASE (%BASE%) из данных SALES
 CALL "%L%create_base.bat"
 
 ECHO ===== 1. Контрольные задачи в BASE: task0-01..03

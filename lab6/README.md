@@ -1,6 +1,6 @@
 # 🔄 lab6 — ЛР6: копирование базы из PostgreSQL в MS SQL Server
 
-ЛР6 «Копирование базы данных из PostgreSQL в MS SQL Server»: таблицы базы [SALES](../DATA) выгружаются `pg_dump`, структура переводится в T-SQL фильтром `sel2.exe`, данные загружаются `BULK INSERT`; задания [ЛР1](../tasks) переписаны на T-SQL. Папка также содержит общие для ЛР6–ЛР8 настройки подключения к MS SQL Server.
+ЛР6 «Копирование базы данных из PostgreSQL в MS SQL Server»: таблицы базы [SALES](../DATA) выгружаются `pg_dump`, структура переводится в T-SQL фильтром `sel2.exe`, данные загружаются `BULK INSERT`; задания [SALES](../tasks) переписаны на T-SQL. Папка также содержит общие для ЛР6–ЛР8 настройки подключения к MS SQL Server.
 
 [← к общему описанию проекта](../README.md)
 
@@ -13,7 +13,7 @@
 | [`s_TCP.bat`](s_TCP.bat), [`s0.bat`](s0.bat) | сценарий T-SQL по TCP / консоль sqlcmd |
 | [`SETUP/`](SETUP) | проверка сервера: база NEW1, таблица temp1 |
 | [`COPY/`](COPY) | перенос базы: `create_DB` (база SALES, сортировка `Cyrillic_General_CI_AS`), `pg_dump_data.bat` / `pg_dump_str.bat` (данные и структура таблицы), `sel2.cpp` и `make_sel2.bat` (фильтр структуры в T-SQL), `BULK_` (шаблон загрузки, `CODEPAGE = '1251'`), `copy_to_MS_SQL.bat` (все таблицы), `disp.bat` (проверка), `select_` (шаблон выборки) |
-| [`tasks/`](tasks) | задания ЛР1 вариантов 20 и 22 на T-SQL |
+| [`tasks/`](tasks) | задания SALES вариантов 20 и 22 на T-SQL |
 | [`check_db.sql`](check_db.sql) | проверка параметров команд ЛР6–ЛР8 по данным в MS SQL Server (категория, поставщик, товар, сотрудник …) |
 
 Выгрузки `cr_*.txt`, `d_*.txt` и собранный `sel2.exe` в git не хранятся.

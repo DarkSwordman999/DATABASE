@@ -68,6 +68,18 @@ def _help_lines(runner):
             on = True
 
 
+def section_name(number):
+    return {1: "SALES", 2: "Индексы и замеры"}.get(number, f"ЛР{number}")
+
+
+def section_command(number):
+    return {1: "sales", 2: "indexes"}.get(number, f"lr{number}")
+
+
+def report_filename(number, variant):
+    return f"{section_name(number).replace(' ', '_')}_вариант_{variant}.docx"
+
+
 def h_help(lab, runner="h"):
     """Раздел справки ./h (./help) short <lab> - строки блока ЛР lab с примерами запуска."""
     lines, on = [], False
@@ -79,7 +91,8 @@ def h_help(lab, runner="h"):
         if text.startswith("=================="):
             if on:
                 break
-            on = f"ЛР{lab}:" in text
+            header = "ПРОИЗВОДИТЕЛЬНОСТЬ" if lab == 2 else section_name(lab)
+            on = f"{header}:" in text
         if on:
             lines.append(text)
     return "\n".join(l for l in lines if l.strip())
@@ -88,9 +101,9 @@ def h_help(lab, runner="h"):
 def h_branch(lab, runner="h"):
     """Ветвь case (switch) сценария h (help.ps1), обрабатывающая команды ЛР lab."""
     lines = read(SCRIPT[runner]).splitlines()
-    start = next(i for i, l in enumerate(lines) if re.match(rf"\s*# -+ ЛР{lab} -+", l))
+    start = next(i for i, l in enumerate(lines) if re.match(rf"\s*# -+ «?{re.escape(section_name(lab))}»? -+", l))
     end = start + 1
-    while end < len(lines) and not re.match(r"\s*# -+ ЛР\d -+|\s*'?reports'?\s*[){]",
+    while end < len(lines) and not re.match(r"\s*# -+ (?:SALES|«Индексы и замеры»|ЛР\d) -+|\s*'?reports'?\s*[){]",
                                             lines[end]):
         end += 1
     while lines[end - 1].strip() == "":
@@ -176,7 +189,7 @@ class Report:
         for _ in range(5):
             c()
         c("ОТЧЁТ", size=17, bold=True)
-        c(f"по лабораторной работе №{self.lab}", size=15)
+        c("по разделу" if self.lab in (1, 2) else f"по лабораторной работе №{self.lab}", size=15)
         c(f"по дисциплине «{DISCIPLINE}»")
         c()
         c(f"«{self.topic}»", bold=True)
@@ -293,14 +306,14 @@ class Report:
         self.p("Порядок демонстрации работы на защите:")
         self.table(["№", "Команда", "Что выполняется"],
                    [(i, c, d) for i, (c, d) in enumerate(commands, 1)],
-                   f"Команды {cmd} для защиты ЛР{self.lab}, вариант {self.variant}",
+                   f"Команды {cmd} для раздела {section_name(self.lab)}, вариант {self.variant}",
                    widths=[1, 7.5, 8], size=11)
         for n in notes:
             self.p(n)
         self.code(h_help(self.lab, self.runner),
-                  f"справка по командам ЛР{self.lab}: {cmd} short {self.lab}", size=8)
+                  f"справка по разделу {section_name(self.lab)}: {cmd} short {section_command(self.lab)}", size=8)
         self.code(h_branch(self.lab, self.runner),
-                  f"обработка команд ЛР{self.lab} в сценарии {SCRIPT[self.runner]} (фрагмент)",
+                  f"обработка команд раздела {section_name(self.lab)} в сценарии {SCRIPT[self.runner]} (фрагмент)",
                   size=8)
 
     def h_appendix(self):

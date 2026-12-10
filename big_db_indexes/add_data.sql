@@ -1,8 +1,8 @@
--- ЛР2, этап 1: замена содержимого ПРОДАЖА псевдослучайными записями (аналог add_data_04)
--- Запуск: ./help lr2 gen [число_записей]   (по умолчанию 2 000 000)
+-- «Индексы и замеры», этап 1: замена содержимого ПРОДАЖА псевдослучайными записями (аналог add_data_04)
+-- Запуск: ./help indexes gen [число_записей]   (по умолчанию 2 000 000)
 --         s.bat big_db_indexes\add_data.sql [число_записей]
--- Пример: ./help lr2 gen 2000000
--- Диапазоны значений берутся из исходных данных ЛР1 (DATA/SOURCE/sales),
+-- Пример: ./help indexes gen 2000000
+-- Диапазоны значений берутся из исходных данных SALES (DATA/SOURCE/sales),
 -- поэтому сценарий можно запускать повторно.
 -- 2 млн записей подобраны так, чтобы запрос (*) выполнялся 0.5-10 с (замеры: в.20 ~4.7 с, в.22 ~6.5 с)
 \set ON_ERROR_STOP on
@@ -11,15 +11,15 @@ SELECT CASE WHEN :'arg1' > '' THEN :'arg1' ELSE '2000000' END AS "MM" \gset
 \set seed 0.23517
 SET datestyle TO 'ISO, DMY';
 
--- 1) исходные продажи ЛР1 - база для диапазонов значений
-CREATE TEMP TABLE продажа_лр1 (LIKE ПРОДАЖА);
-\copy продажа_лр1 FROM 'DATA/SOURCE/sales' DELIMITER E'\t' ENCODING 'UTF8'
+-- 1) исходные продажи SALES - база для диапазонов значений
+CREATE TEMP TABLE продажа_SALES (LIKE ПРОДАЖА);
+\copy продажа_SALES FROM 'DATA/SOURCE/sales' DELIMITER E'\t' ENCODING 'UTF8'
 
 -- 2) параметры: d1 - мин. год, dy - число лет, mq - макс. количество, коды справочников
 SELECT min(extract(year FROM дата))::int                 AS d1,
        (max(extract(year FROM дата)) - min(extract(year FROM дата)) + 1)::int AS dy,
        max(количество)                                  AS mq
-  FROM продажа_лр1 \gset
+  FROM продажа_SALES \gset
 SELECT max(код) AS ms FROM МАГАЗИН \gset
 SELECT max(код) AS mg FROM ТОВАР \gset
 SELECT max(код) AS mc FROM КЛИЕНТ \gset

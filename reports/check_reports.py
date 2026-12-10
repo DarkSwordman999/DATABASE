@@ -1,4 +1,4 @@
-"""Проверка отчётов reports/docx по требованиям методичек ЛР1-ЛР8.
+"""Проверка отчётов reports/docx по всем разделам.
 Запуск из корня проекта: python reports/check_reports.py
 Для каждого отчёта проверяется наличие обязательных разделов и сведений, отсутствие пустых
 листингов и соответствие номера варианта на титульном листе."""
@@ -6,6 +6,7 @@ import os
 import sys
 
 from docx import Document
+from docgen import report_filename
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docx")
 
@@ -70,7 +71,7 @@ def main():
     bad = 0
     for lab in range(1, 9):
         for v in (20, 22):
-            name = f"ЛР{lab}_вариант_{v}.docx"
+            name = report_filename(lab, v)
             path = os.path.join(DIR, name)
             if not os.path.exists(path):
                 print(f"НЕТ ФАЙЛА  {name}")
@@ -84,7 +85,7 @@ def main():
             if f"Вариант {v}" not in text:
                 missing.append(f"титул: Вариант {v}")
             other = 22 if v == 20 else 20
-            if f"Вариант {other}" in text.split("Лабораторная работа")[0]:
+            if f"Вариант {other}" in text.split("Цель работы", 1)[0]:
                 missing.append("титул: чужой вариант")
             problems = missing + ([f"пустых листингов: {empty}"] if empty else [])
             listings = text.count("Листинг ")

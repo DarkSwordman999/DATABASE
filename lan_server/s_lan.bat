@@ -5,7 +5,7 @@ REM набором файлов psql (см. lan_server\client_files.txt). Адр
 REM Пароль лучше хранить в %APPDATA%\postgresql\pgpass.conf, а не в командном файле.
 CHCP 65001 >NUL
 REM адрес сервера: переменная LAN_HOST или 192.168.0.102 (IPv4 сервера при выполнении работы);
-REM порт и пользователь - LAN_PORT, LAN_USER (./help lr1 client [пользователь@]хост[:порт] ...)
+REM порт и пользователь - LAN_PORT, LAN_USER (./help sales client [пользователь@]хост[:порт] ...)
 SET PGHOST=192.168.0.102
 IF NOT "%LAN_HOST%"=="" SET "PGHOST=%LAN_HOST%"
 SET PGPORT=5432

@@ -6,8 +6,8 @@
 
 | Файл | Работа | Как получен |
 |---|---|---|
-| [`lr2_v20_results.txt`](lr2_v20_results.txt), [`lr2_v22_results.txt`](lr2_v22_results.txt) | [ЛР2](../big_db_indexes) — время запроса при всех сочетаниях индексов и ключей | `./help lr2 measure 20\|22` |
-| [`zas_v20_protocol.txt`](zas_v20_protocol.txt), [`zas_v22_protocol.txt`](zas_v22_protocol.txt), [`zas_restore_protocol.txt`](zas_restore_protocol.txt) | [защита ЛР2](../big_db_indexes) — задания 1–3 и возврат PRIMARY KEY | `./help lr2 def 20`, `./help lr2 def 22`, `./help lr2 def restore` |
+| [`indexes_v20_results.txt`](indexes_v20_results.txt), [`indexes_v22_results.txt`](indexes_v22_results.txt) | [«Индексы и замеры»](../big_db_indexes) — время запроса при всех сочетаниях индексов и ключей | `./help indexes measure 20\|22` |
+| [`zas_v20_protocol.txt`](zas_v20_protocol.txt), [`zas_v22_protocol.txt`](zas_v22_protocol.txt), [`zas_restore_protocol.txt`](zas_restore_protocol.txt) | [сравнение планов запросов](../big_db_indexes) — задания 1–3 и возврат PRIMARY KEY | `./help indexes def 20`, `./help indexes def 22`, `./help indexes def restore` |
 | [`lr4_v20_protocol.txt`](lr4_v20_protocol.txt), [`lr4_v22_protocol.txt`](lr4_v22_protocol.txt) | [ЛР4](../lab4) — копирование и восстановление, пп. 1–10, сравнение `fc` | `./help lr4 all 20\|22` |
 | [`lr4/v20/`](lr4/v20), [`lr4/v22/`](lr4/v22) | ЛР4 — результаты контрольных задач `task0-01..03` до копирования | `./help lr4 tasks 0` |
 | [`lr6_results.txt`](lr6_results.txt) | [ЛР6](../lab6) — задания на T-SQL и число строк после переноса | `./help lr6 …` |

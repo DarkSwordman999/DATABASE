@@ -1,5 +1,5 @@
 #!/bin/bash
-# Листинг программы защиты ЛР2: все сценарии big_db_indexes/def_*.sql в порядке выполнения
+# Листинг программы сравнения планов запросов: все сценарии big_db_indexes/def_*.sql в порядке выполнения
 # и фрагмент ./help (helper/help.ps1), который их запускает.
 # Запуск из корня проекта: bash reports/zashita/make_listing.sh
 cd "$(dirname "$0")/../.." || exit 1
@@ -17,12 +17,12 @@ section() {
     echo "=============================================================================="
     echo
     echo "Запуск (PowerShell, корень проекта):"
-    echo "  ./help lr2 def 20 [all|1|2|3] [\"поставщик1\" \"поставщик2\"]   по умолчанию: ООО Турман, ЧП Загорье"
-    echo "  ./help lr2 def 22 [all|1|2|3] [категория]                     по умолчанию: мебель"
-    echo "  ./help lr2 def 20|22 idx|idx_drop|idx_add                     показать / удалить / создать индексы задания 3"
-    echo "  ./help lr2 def restore                                        вернуть PRIMARY KEY после защиты"
+    echo "  ./help indexes def 20 [all|1|2|3] [\"поставщик1\" \"поставщик2\"]   по умолчанию: ООО Турман, ЧП Загорье"
+    echo "  ./help indexes def 22 [all|1|2|3] [категория]                     по умолчанию: мебель"
+    echo "  ./help indexes def 20|22 idx|idx_drop|idx_add                     показать / удалить / создать индексы задания 3"
+    echo "  ./help indexes def restore                                        вернуть PRIMARY KEY после защиты"
     echo
-    echo "Порядок выполнения ./help lr2 def NN (all):"
+    echo "Порядок выполнения ./help indexes def NN (all):"
     echo "  helper/help.ps1 -> def_check_args.sql (проверка параметров) -> psql -> big_db_indexes/def_z_all.sql"
     echo "    def_config.sql    в каждой команде: параметры, def_vNN_query.sql -> :q; индексы другого"
     echo "                      варианта (def20_* / def22_*) удаляются - варианты независимы"
@@ -46,7 +46,7 @@ section() {
         echo
         n=$((n + 1))
     done
-    section "$n. helper/help.ps1 - фрагмент: команда ./help lr2 def"
-    sed -n "/# защита ЛР2: .\/help lr2 def/,/^            default   {/p" helper/help.ps1 | sed '$d'
+    section "$n. helper/help.ps1 - фрагмент: команда ./help indexes def"
+    sed -n "/# сравнение планов запросов: .\/help indexes def/,/^            default   {/p" helper/help.ps1 | sed '$d'
 } > "$out"
 echo "Листинг записан в $out ($(wc -l < "$out") строк)"

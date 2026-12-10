@@ -1,7 +1,7 @@
-> ./help lr2 time 22
->>> Файл: lab2/time_current.sql
+> ./help indexes time 22
+>>> Файл: big_db_indexes/time_current.sql
 
-=== ЛР2 / Вариант 22 / Этап 2а: CURRENT_TIME ===
+=== «Индексы и замеры» / Вариант 22 / Этап 2а: CURRENT_TIME ===
 Запрос (*): v22_query.sql   строк в ПРОДАЖА:
  строк ПРОДАЖА 
 ---------------

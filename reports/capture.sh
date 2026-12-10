@@ -1,7 +1,7 @@
 #!/bin/bash
 # Сбор реального вывода сценариев для отчётов: reports/out/*.txt
-# Запуск из корня проекта: bash reports/capture.sh [lr1|lr2|lr3|lr5|lr6|lr7|lr8|help ...]
-# ЛР2 требует объёмной таблицы ПРОДАЖА (./help lr2 gen), ЛР1/ЛР6/ЛР7 - данных ЛР1 (./help lr2 restore)
+# Запуск из корня проекта: bash reports/capture.sh [sales|indexes|lr3|lr5|lr6|lr7|lr8|help ...]
+# «Индексы и замеры» требует объёмной таблицы ПРОДАЖА (./help indexes gen), задачи SALES и ЛР6–ЛР7 - данных SALES (./help indexes restore)
 cd "$(dirname "$0")/.." || exit 1
 O=${CAPTURE_OUT:-reports/out}
 mkdir -p "$O"
@@ -18,17 +18,17 @@ cap() {                 # cap <файл> <команда...>: вывод ком�
 want() { [ $# -eq 0 ] || [[ " $ARGS " == *" $1 "* ]]; }
 ARGS="$*"
 
-if [ -z "$ARGS" ] || want lr1; then
-    echo "ЛР1"
-    cap lr1_counts counts
-    cap lr1_v20_1 v20 1
-    cap lr1_v20_1p v20 1 01.01.2021 31.12.2022 мебель
-    cap lr1_v20_2 v20 2
-    cap lr1_v20_2p v20 2 2019 2023 пт
-    cap lr1_v22_1 v22 1
-    cap lr1_v22_1p v22 1 01.01.2020 31.12.2020 "ООО Турман"
-    cap lr1_v22_2 v22 2
-    cap lr1_v22_2p v22 2 2018 2022 зима
+if [ -z "$ARGS" ] || want sales; then
+    echo "SALES"
+    cap sales_counts counts
+    cap sales_v20_1 v20 1
+    cap sales_v20_1p v20 1 01.01.2021 31.12.2022 мебель
+    cap sales_v20_2 v20 2
+    cap sales_v20_2p v20 2 2019 2023 пт
+    cap sales_v22_1 v22 1
+    cap sales_v22_1p v22 1 01.01.2020 31.12.2020 "ООО Турман"
+    cap sales_v22_2 v22 2
+    cap sales_v22_2p v22 2 2018 2022 зима
 fi
 if [ -z "$ARGS" ] || want lr3; then
     echo "ЛР3"
@@ -96,21 +96,21 @@ if [ -z "$ARGS" ] || want help; then
     cap help_err_period v20 1 01.01.2023 01.01.2021
     cap help_err_date v20 1 31.02.2021 31.12.2021
     cap help_err_prov v22 1 01.07.2019 30.06.2023 "ООО Тур"
-    cap help_err_variant lr2 time 21
-    cap help_err_extra lr2 def 20 idx лишний
+    cap help_err_variant indexes time 21
+    cap help_err_extra indexes def 20 idx лишний
     cap help_err_cmd abc
 fi
-if want lr2; then
-    echo "ЛР2"
-    cap lr2_gen lr2 gen
+if want indexes; then
+    echo "«Индексы и замеры»"
+    cap indexes_gen indexes gen
     for v in 20 22; do
-        cap "lr2_time_$v" lr2 time $v
-        cap "lr2_timing_$v" lr2 timing $v
-        cap "lr2_idx_$v" lr2 idx $v
-        cap "lr2_idx1_$v" lr2 idx1 $v btree
-        cap "lr2_explain_$v" lr2 explain $v 1
-        cap "lr2_idx0_$v" lr2 idx0 $v
-        cap "lr2_pk0_$v" lr2 pk0 $v
-        cap "lr2_pk1_$v" lr2 pk1 $v
+        cap "indexes_time_$v" indexes time $v
+        cap "indexes_timing_$v" indexes timing $v
+        cap "indexes_idx_$v" indexes idx $v
+        cap "indexes_idx1_$v" indexes idx1 $v btree
+        cap "indexes_explain_$v" indexes explain $v 1
+        cap "indexes_idx0_$v" indexes idx0 $v
+        cap "indexes_pk0_$v" indexes pk0 $v
+        cap "indexes_pk1_$v" indexes pk1 $v
     done
 fi

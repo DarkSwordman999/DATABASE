@@ -1,8 +1,8 @@
-> ./help lr2 idx1 22 btree
->>> Файл: lab2/idx_1.sql
+> ./help indexes idx1 22 btree
+>>> Файл: big_db_indexes/idx_1.sql
 Индекс ПРОДАЖА_магазин_idx типа btree по полю ПРОДАЖА.магазин
 Секундомер включён.
-psql:lab2/idx_1.sql:12: ЗАМЕЧАНИЕ:  индекс "ПРОДАЖА_магазин_idx" не существует, пропускается
+psql:big_db_indexes/idx_1.sql:12: ЗАМЕЧАНИЕ:  индекс "ПРОДАЖА_магазин_idx" не существует, пропускается
 DROP INDEX
 Время: 2,963 мс
 CREATE INDEX

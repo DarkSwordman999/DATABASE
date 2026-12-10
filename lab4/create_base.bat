@@ -1,5 +1,5 @@
 @ECHO OFF
-REM create_base.bat - формирование базы BASE (база ЛР1: таблицы и данные из DATA\SOURCE)
+REM create_base.bat - формирование базы BASE (база SALES: таблицы и данные из DATA\SOURCE)
 REM Используется, если база 4-го семестра не сохранилась (см. задание ЛР4)
 CALL "%~dp0config.bat"
 CD /D "%~dp0.."

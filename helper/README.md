@@ -15,14 +15,14 @@
 | [`abort.sql`](abort.sql) | прерывание сценария при неверных параметрах |
 | [`fixenc.pl`](fixenc.pl) | фильтр `./h`: служебные сообщения psql из CP1251 в UTF-8 (в `./help` — функция `Fix-Line`) |
 | [`counts.sql`](counts.sql) | число строк в таблицах (`./help counts`) |
-| [`params_dates.sql`](params_dates.sql), [`params_years.sql`](params_years.sql) | разбор параметров периода заданий ЛР1 |
+| [`params_dates.sql`](params_dates.sql), [`params_years.sql`](params_years.sql) | разбор параметров периода заданий SALES |
 
 ### Справка
 
 ```powershell
 ./help                     # все команды без примеров запуска;  ./help example - с примерами
-./help short               # список блоков: lr1 … lr8, taxi, sql
-./help short lr2           # один блок (то же: ./help short 2)
+./help short               # список блоков: sales, indexes, lr3 … lr8, taxi, sql
+./help short indexes           # только команды для индексов и замеров
 ./help tree                # дерево файлов проекта (кириллица в UTF-8);  ./help tree git lab3
 ```
 

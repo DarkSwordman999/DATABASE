@@ -1,6 +1,6 @@
-"""Отчёты защиты ЛР2: reports/zashita/Защита_вариант_20.txt и Защита_вариант_22.txt
+"""Отчёты сравнения планов запросов: reports/zashita/Защита_вариант_20.txt и Защита_вариант_22.txt
 Собираются из протоколов прогона results/zas_v20_protocol.txt, results/zas_v22_protocol.txt
-(./help lr2 def 20 и ./help lr2 def 22) и results/zas_restore_protocol.txt (./help lr2 def restore);
+(./help indexes def 20 и ./help indexes def 22) и results/zas_restore_protocol.txt (./help indexes def restore);
 числа в таблице сравнения и выводах берутся из протоколов.
 Запуск из корня проекта: python reports/zashita/make_defense.py
 """
@@ -29,7 +29,7 @@ VARIANTS = {
                "«один раз с фиксацией времени» выполнено с запасом, чтобы сравнение с заданием 2 "
                "не зависело от разброса отдельного замера."],
         params='"ООО Турман" "ЧП Загорье"',
-        example='./help lr2 def 20 1 "ООО Турман" "ЧП Загорье"',
+        example='./help indexes def 20 1 "ООО Турман" "ЧП Загорье"',
         cond2="без индексов, минимум из 5",
         result="Суммарная выручка поставщиков ООО Турман и ЧП Загорье",
         share="товары двух поставщиков из пяти (4 товара из 10, около 40 % строк ПРОДАЖА)",
@@ -49,7 +49,7 @@ VARIANTS = {
                "категории (hash)» выполнен как два hash-индекса таблицы ТОВАР: по полю код и по "
                "полю-ссылке категория."],
         params="мебель",
-        example="./help lr2 def 22 1 мебель",
+        example="./help indexes def 22 1 мебель",
         cond2="с индексом ПРОДАЖА(товар), мин. из 5",
         result="Суммарная выручка от продажи товаров категории «мебель»",
         share="товары одной категории из двух (5 товаров из 10, около 50 % строк ПРОДАЖА)",
@@ -105,17 +105,17 @@ def report(v):
     out += [f"     {c['task3']}", ""]
     out += [wrap("Примечание. " + t) + "\n" for t in c["notes"]]
     out += ["Среда выполнения",
-            "  Windows 11 Pro, PostgreSQL 18.6, psql 18.6; база sales (схема и данные ЛР1 из DATA,",
-            "  ./help db), таблица ПРОДАЖА увеличена до 2 000 000 записей (./help lr2 gen,",
-            "  табличное пространство lr2_tbs на диске D:). Запуск - из PowerShell в корне проекта.",
+            "  Windows 11 Pro, PostgreSQL 18.6, psql 18.6; база sales (схема и данные SALES из DATA,",
+            "  ./help db), таблица ПРОДАЖА увеличена до 2 000 000 записей (./help indexes gen,",
+            "  табличное пространство indexes_tbs на диске D:). Запуск - из PowerShell в корне проекта.",
             "", LINE, "Команды ./help (в скобках - выполняемый файл)", LINE,
-            f"  ./help lr2 def {v}                 задания 1-3 подряд            ({D}z_all.sql)",
-            f"  ./help lr2 def {v} 1 [парам.]      задание 1: сводная таблица    ({D}z1_query.sql, {D}v{v}_query.sql)",
-            f"  ./help lr2 def {v} 2 [парам.]      задание 2: 5 замеров          ({D}z2_noidx.sql)",
-            f"  ./help lr2 def {v} 3 [парам.]      задание 3: индексы, замеры    ({D}z3_idx.sql)",
-            f"  ./help lr2 def {v} idx             индексы таблиц запроса        ({D}show_idx.sql)",
-            f"  ./help lr2 def {v} idx_drop|idx_add  удалить / создать индексы задания 3 ({D}idx_drop.sql, def_idx_add.sql)",
-            f"  ./help lr2 def restore            вернуть PRIMARY KEY           ({D}restore.sql)",
+            f"  ./help indexes def {v}                 задания 1-3 подряд            ({D}z_all.sql)",
+            f"  ./help indexes def {v} 1 [парам.]      задание 1: сводная таблица    ({D}z1_query.sql, {D}v{v}_query.sql)",
+            f"  ./help indexes def {v} 2 [парам.]      задание 2: 5 замеров          ({D}z2_noidx.sql)",
+            f"  ./help indexes def {v} 3 [парам.]      задание 3: индексы, замеры    ({D}z3_idx.sql)",
+            f"  ./help indexes def {v} idx             индексы таблиц запроса        ({D}show_idx.sql)",
+            f"  ./help indexes def {v} idx_drop|idx_add  удалить / создать индексы задания 3 ({D}idx_drop.sql, def_idx_add.sql)",
+            f"  ./help indexes def restore            вернуть PRIMARY KEY           ({D}restore.sql)",
             f"  Параметры по умолчанию: {c['params']}; пример: {c['example']}",
             "  Каждая команда печатает строку «>>> Файл: ...» - путь выполняемого сценария.",
             wrap(f"Варианты 20 и 22 независимы: индексы задания 3 называются def20_* и def22_*, "
@@ -127,7 +127,7 @@ def report(v):
                  "минимум), def_plan_check.sql (узлы плана и использование индексов), def_indexes.sql "
                  "(список индексов)."),
             "  Листинг программы: reports/zashita/Листинг_программы.txt",
-            "", LINE, f"Результат прогона ./help lr2 def {v} (протокол results/zas_v{v}_protocol.txt)",
+            "", LINE, f"Результат прогона ./help indexes def {v} (протокол results/zas_v{v}_protocol.txt)",
             LINE, proto, "", LINE, "Сравнение и выводы", LINE]
     rows = [(c["cond2"], n["min2"]), ("с индексами, минимум из 5", n["min3"]),
             ("EXPLAIN ANALYZE (с индексами)", n["ex3"])]
@@ -158,7 +158,7 @@ def report(v):
                  "ПРОДАЖА), например при отборе одного редкого товара; для данного задания они не "
                  "дают выигрыша, но увеличивают размер базы и время вставки строк в ПРОДАЖА.",
                  indent="", cont="   "),
-            "", LINE, "После защиты исходные индексы возвращаются командой ./help lr2 def restore:",
+            "", LINE, "После защиты исходные индексы возвращаются командой ./help indexes def restore:",
             LINE, restore, ""]
     return "\n".join(out)
 

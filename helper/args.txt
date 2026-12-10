@@ -1,6 +1,6 @@
 # Параметры команд ./help и ./h (кроме аналогов TAXI-db - их типы в helper/menu.txt, столбец 7)
 # Формат: команда|обязательных|типы параметров через пробел|использование (до конца строки, может содержать |)
-# Команда без строки здесь не проверяется (lr2 def - big_db_indexes/def_check_args.sql, tree, lr1 client, reports,
+# Команда без строки здесь не проверяется (indexes def - big_db_indexes/def_check_args.sql, tree, sales client, reports,
 # файл.sql). Параметров больше, чем типов, - ошибка; пустой параметр ("") - значение по умолчанию.
 # Типы (формат проверяет обёртка):
 #   variant - 20|22;  int - целое > 0;  n - целое >= 0;  num - число (8.5); signednum - со знаком минус;  year - год ГГГГ;
@@ -20,21 +20,21 @@ v20 2|0|year year dow|[год1 год2 [день недели]]
 v22 1|0|date date prov|[дата1 дата2 [поставщик]]
 v22 2|0|year year season|[год1 год2 [время года]]
 check|0||
-lr1 lan|0||
-lr2 gen|0|int|[N]
-lr2 restore|0||
-lr2 tbs|0|text|[каталог]
-lr2 time|1|variant int|20|22 [замеров]
-lr2 timing|1|variant int|20|22 [замеров]
-lr2 idx|1|variant|20|22
-lr2 idx1|1|variant idx|20|22 [btree|hash]
-lr2 idx0|1|variant|20|22
-lr2 pk1|1|variant|20|22
-lr2 pk0|1|variant|20|22
-lr2 copy|1|variant|20|22
-lr2 explain|1|variant one|20|22 [1]
-lr2 measure|1|variant int|20|22 [прогонов]
-lr2 results|1|variant|20|22
+sales lan|0||
+indexes gen|0|int|[N]
+indexes restore|0||
+indexes tbs|0|text|[каталог]
+indexes time|1|variant int|20|22 [замеров]
+indexes timing|1|variant int|20|22 [замеров]
+indexes idx|1|variant|20|22
+indexes idx1|1|variant idx|20|22 [btree|hash]
+indexes idx0|1|variant|20|22
+indexes pk1|1|variant|20|22
+indexes pk0|1|variant|20|22
+indexes copy|1|variant|20|22
+indexes explain|1|variant one|20|22 [1]
+indexes measure|1|variant int|20|22 [прогонов]
+indexes results|1|variant|20|22
 lr3 cmplx|0||
 lr3 20|0||
 lr3 22|0||

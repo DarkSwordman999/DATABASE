@@ -1,5 +1,5 @@
-> ./help lr2 idx0 20
->>> Файл: lab2/idx_0.sql
+> ./help indexes idx0 20
+>>> Файл: big_db_indexes/idx_0.sql
 DROP INDEX
  ПРОДАЖА с индексами 
 ---------------------
