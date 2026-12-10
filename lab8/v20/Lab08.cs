@@ -12,6 +12,7 @@
 // =====================================================================
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Text;
@@ -36,7 +37,7 @@ class Lab08
 
     static int Main(string[] args)
     {
-        Console.OutputEncoding = Encoding.UTF8;
+        Console.OutputEncoding = new UTF8Encoding(false);
 
         DateTime d1 = new DateTime(2019, 7, 1), d2 = new DateTime(2023, 6, 30);
         string category = null;
@@ -65,7 +66,7 @@ class Lab08
         try
         {
             List<object[]> rows = Load(connectionString, d1, d2, category);
-            Print(rows);
+            Print(rows, category == null);
         }
         catch (SqlException ex)
         {
@@ -90,7 +91,7 @@ class Lab08
         {
             command.Parameters.AddWithValue("@d1", d1.Date);
             command.Parameters.AddWithValue("@d2", d2.Date);
-            command.Parameters.AddWithValue("@cat", (object)category ?? DBNull.Value);
+            command.Parameters.Add("@cat", SqlDbType.NVarChar).Value = (object)category ?? DBNull.Value;
             connection.Open();
             using (SqlDataReader reader = command.ExecuteReader())
             {
@@ -101,36 +102,39 @@ class Lab08
         return rows;
     }
 
-    // Таблица: внутри каждой категории - распределение по кварталам и итог категории
-    static void Print(List<object[]> rows)
+    static void Print(List<object[]> rows, bool showCategory)
     {
-        const string fmt = "{0,-18}| {1,-8}| {2,14}";
-        string line = new string('-', 45);
-        Console.WriteLine(fmt, "Категория товара", "Квартал", "Продано, шт");
-        Console.WriteLine(line);
         if (rows.Count == 0)
         {
             Console.WriteLine("нет продаж за указанный период");
             return;
         }
+
+        string format = showCategory ? "{0,-20} | {1,-8} | {2,14}" : "{1,-8} | {2,14}";
+        string heading = string.Format(format, "Категория товара", "Квартал", "Продано, шт");
+        string line = new string('-', heading.Length);
+        Console.WriteLine(heading);
+        Console.WriteLine(line);
+
         string current = null;
         long subtotal = 0, total = 0;
-        foreach (object[] r in rows)
+        foreach (object[] row in rows)
         {
-            string cat = (string)r[0];
-            if (current != null && cat != current)
+            string category = (string)row[0];
+            if (current != null && category != current)
             {
-                Console.WriteLine(fmt, "", "итого", subtotal);
+                Console.WriteLine(format, "", "Всего", subtotal);
                 Console.WriteLine(line);
                 subtotal = 0;
             }
-            Console.WriteLine(fmt, cat == current ? "" : cat, Quarters[(int)r[1] - 1], r[2]);
-            current = cat;
-            subtotal += (long)r[2];
-            total += (long)r[2];
+            Console.WriteLine(format, category == current ? "" : category,
+                              Quarters[(int)row[1] - 1], row[2]);
+            current = category;
+            subtotal += (long)row[2];
+            total += (long)row[2];
         }
-        Console.WriteLine(fmt, "", "итого", subtotal);
+        Console.WriteLine(format, "", "Всего", subtotal);
         Console.WriteLine(line);
-        Console.WriteLine(fmt, "Всего", "", total);
+        Console.WriteLine("Итого" + total.ToString().PadLeft(heading.Length - "Итого".Length));
     }
 }
