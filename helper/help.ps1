@@ -194,6 +194,39 @@ function Period-Key([string]$type, [string]$v) {
     if ($type -eq 'date') { $v.Substring(6, 4) + $v.Substring(3, 2) + $v.Substring(0, 2) } else { $v }
 }
 
+# ЛР8 проверяет только справочник, который нужен выбранному варианту.
+function Check-Lab8Filter([string]$type, [string]$value) {
+    $query = if ($type -eq 'cat') {
+        'SELECT DISTINCT наименование FROM dbo.КАТЕГОРИЯ WHERE наименование IS NOT NULL ORDER BY наименование'
+    } else {
+        'SELECT DISTINCT название FROM dbo.ПОСТАВЩИК WHERE название IS NOT NULL ORDER BY название'
+    }
+    $server = if ($env:LAB8_SERVER) { $env:LAB8_SERVER } else { '(localdb)\MSSQLLocalDB' }
+    $settings = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
+    $settings['Data Source'] = $server
+    $settings['Initial Catalog'] = 'SALES'
+    $settings['Integrated Security'] = $true
+    $connection = New-Object System.Data.SqlClient.SqlConnection($settings.ConnectionString)
+    try {
+        $connection.Open()
+        $command = $connection.CreateCommand()
+        $command.CommandText = $query
+        $reader = $command.ExecuteReader()
+        $values = while ($reader.Read()) { $reader.GetString(0) }
+    }
+    catch {
+        Say "ОШИБКА проверки параметра в SALES: $($_.Exception.GetBaseException().Message)"
+        exit 1
+    }
+    finally { $connection.Dispose() }
+    if ($value.Trim() -notin $values) {
+        $label = if ($type -eq 'cat') { 'Категория' } else { 'Поставщик' }
+        Say "ОШИБКА: $label «$value» отсутствует в SALES."
+        Say "Допустимые значения: $($values -join ', ')"
+        exit 1
+    }
+}
+
 # Check-Params команда обязательных "типы" "использование" "пример" параметры
 # Число и формат параметров, порядок дат/годов; значения из базы - helper/check_db.sql
 # (PostgreSQL) или lab6/check_db.sql (MS SQL Server, команды lr6, lr7, lr8).
@@ -232,9 +265,13 @@ function Check-Params([string]$cmd, [int]$req, [string]$types, [string]$usage, [
         exit 1
     }
     if ($db.Count -eq 0) { return }
+    if ($cmd -match ' lr8 ') {
+        Check-Lab8Filter $db[0] $db[1]
+        return
+    }
     $db += @('', '', '', '')
-    # ЛР6-ЛР8 работают с MS SQL Server - значения проверяются там (данные могут отличаться)
-    if ($cmd -match ' lr[678] ') {
+    # ЛР6–ЛР7 работают с MS SQL Server - значения проверяются там (данные могут отличаться)
+    if ($cmd -match ' lr[67] ') {
         Say '>>> Файл: lab6/check_db.sql (MS SQL Server)'
         $line = (Q (Join-Path $Root 'lab6\s.bat')) + ' ' + (Q (Join-Path $Root 'lab6\check_db.sql'))
         foreach ($a in $db[0..3]) { $line += ' ' + (Q $a) }
