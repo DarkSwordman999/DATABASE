@@ -110,11 +110,11 @@ class Lab08
             return;
         }
 
-        string format = showCategory ? "{0,-20} | {1,-8} | {2,14}" : "{1,-8} | {2,14}";
+        string format = showCategory ? "│ {0,-20} │ {1,-8} │ {2,14} │" : "│ {1,-8} │ {2,14} │";
         string heading = string.Format(format, "Категория товара", "Квартал", "Продано, шт");
-        string line = new string('-', heading.Length);
+        Console.WriteLine(Rule(showCategory, '┌', '┬', '┐'));
         Console.WriteLine(heading);
-        Console.WriteLine(line);
+        Console.WriteLine(Rule(showCategory, '├', '┼', '┤'));
 
         string current = null;
         long subtotal = 0, total = 0;
@@ -124,7 +124,7 @@ class Lab08
             if (current != null && category != current)
             {
                 Console.WriteLine(format, "", "Всего", subtotal);
-                Console.WriteLine(line);
+                Console.WriteLine(Rule(showCategory, '├', '┼', '┤'));
                 subtotal = 0;
             }
             Console.WriteLine(format, category == current ? "" : category,
@@ -134,7 +134,13 @@ class Lab08
             total += (long)row[2];
         }
         Console.WriteLine(format, "", "Всего", subtotal);
-        Console.WriteLine(line);
-        Console.WriteLine("Итого" + total.ToString().PadLeft(heading.Length - "Итого".Length));
+        Console.WriteLine(Rule(showCategory, '└', '┴', '┘'));
+        Console.WriteLine("  Итого" + total.ToString().PadLeft(heading.Length - "  Итого".Length - 2));
+    }
+
+    static string Rule(bool showCategory, char left, char joint, char right)
+    {
+        string category = showCategory ? new string('─', 22) + joint : "";
+        return left + category + new string('─', 10) + joint + new string('─', 16) + right;
     }
 }
