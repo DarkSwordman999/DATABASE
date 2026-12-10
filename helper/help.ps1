@@ -954,13 +954,22 @@ switch ($A[0]) {
 
     # ------------------------------ ЛР8 ------------------------------
     'lr8' {
-        switch ($A[1]) {
-            'build' { Bat 'lab8/v20/cs.bat' @($A[2]) 'cp866' }
-            { $_ -in '20', '22' } {
-                Bat "lab8/v$($A[1])/run.bat" @($Argv | Select-Object -Skip 2)
-                exit $script:ExitCode
+        try {
+            switch ($A[1]) {
+                'build' { Bat 'lab8/v20/cs.bat' @($A[2]) 'cp866' }
+                { $_ -in '20', '22' } {
+                    Bat "lab8/v$($A[1])/run.bat" @($Argv | Select-Object -Skip 2)
+                    exit $script:ExitCode
+                }
+                default { Say 'ОШИБКА: ./help lr8 build|20|22'; exit 1 }
             }
-            default { Say 'ОШИБКА: ./help lr8 build|20|22'; exit 1 }
+        }
+        finally {
+            # В классической консоли Windows оставляем однобайтовый ввод.
+            # Программы и перенаправленный вывод по-прежнему используют UTF-8.
+            if (-not [Console]::IsInputRedirected) {
+                [Console]::InputEncoding = [Text.Encoding]::GetEncoding(1251)
+            }
         }
     }
 
