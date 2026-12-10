@@ -1,10 +1,10 @@
 -- Сравнение планов запросов, задание 3: ввод индексов сценария, выполнение запроса с фиксацией времени
 -- (5 раз и минимальное время), EXPLAIN ANALYZE того же запроса и проверка плана (def_plan_check.sql);
--- индексы называются def20_* / def22_* и остаются до запуска команды другого сценария
---   в.20: ПРОДАЖА(товар) btree, ТОВАР(код) hash, ТОВАР(поставщик) hash, ПОСТАВЩИК(название) btree
---   в.22: ПРОДАЖА(товар) btree, ТОВАР(код) hash, ТОВАР(категория) hash, КАТЕГОРИЯ(наименование) hash
--- Запуск: ./help indexes def 20 3 [параметры]   ./help indexes def 22 3 [параметры]
--- Пример: ./help indexes def 20 3 "ООО Турман" "ЧП Загорье"     ./help indexes def 22 3 мебель
+-- индексы называются defsuppliers_* / defcategory_* и остаются до запуска команды другого сценария
+--   suppliers: ПРОДАЖА(товар) btree, ТОВАР(код) hash, ТОВАР(поставщик) hash, ПОСТАВЩИК(название) btree
+--   category: ПРОДАЖА(товар) btree, ТОВАР(код) hash, ТОВАР(категория) hash, КАТЕГОРИЯ(наименование) hash
+-- Запуск: ./help indexes def suppliers 3 [параметры]   ./help indexes def category 3 [параметры]
+-- Пример: ./help indexes def suppliers 3 "ООО Турман" "ЧП Загорье"     ./help indexes def category 3 мебель
 \set QUIET on
 \ir def_config.sql
 \ir def_drop_all.sql
@@ -13,21 +13,21 @@
 \echo '=============================================================================='
 \echo 'Ввод индексов (прежние индексы таблиц' :tbls 'удалены):'
 \set ECHO queries
-\if :is_v20
-CREATE INDEX def20_продажа_товар ON ПРОДАЖА USING btree (товар);
-CREATE INDEX def20_товар_код ON ТОВАР USING hash (код);
-CREATE INDEX def20_товар_поставщик ON ТОВАР USING hash (поставщик);
-CREATE INDEX def20_поставщик_название ON ПОСТАВЩИК USING btree (название);
+\if :is_primary
+CREATE INDEX defsuppliers_продажа_товар ON ПРОДАЖА USING btree (товар);
+CREATE INDEX defsuppliers_товар_код ON ТОВАР USING hash (код);
+CREATE INDEX defsuppliers_товар_поставщик ON ТОВАР USING hash (поставщик);
+CREATE INDEX defsuppliers_поставщик_название ON ПОСТАВЩИК USING btree (название);
 \else
-CREATE INDEX def22_продажа_товар ON ПРОДАЖА USING btree (товар);
-CREATE INDEX def22_товар_код ON ТОВАР USING hash (код);
-CREATE INDEX def22_товар_категория ON ТОВАР USING hash (категория);
-CREATE INDEX def22_категория_наименование ON КАТЕГОРИЯ USING hash (наименование);
+CREATE INDEX defcategory_продажа_товар ON ПРОДАЖА USING btree (товар);
+CREATE INDEX defcategory_товар_код ON ТОВАР USING hash (код);
+CREATE INDEX defcategory_товар_категория ON ТОВАР USING hash (категория);
+CREATE INDEX defcategory_категория_наименование ON КАТЕГОРИЯ USING hash (наименование);
 \endif
 \set ECHO none
 ANALYZE ПРОДАЖА;
 ANALYZE ТОВАР;
-\if :is_v20
+\if :is_primary
 ANALYZE ПОСТАВЩИК;
 \else
 ANALYZE КАТЕГОРИЯ;

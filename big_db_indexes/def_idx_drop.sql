@@ -1,7 +1,7 @@
--- Сравнение планов запросов: удаление индексов задания 3 своего сценария (def20_* / def22_*) с таблиц запроса;
+-- Сравнение планов запросов: удаление индексов задания 3 своего сценария (defsuppliers_* / defcategory_*) с таблиц запроса;
 -- прочие индексы и PRIMARY KEY не трогаются (все индексы удаляет def_drop_all.sql в заданиях 2 и 3)
--- Запуск: ./help indexes def 20|22 idx_drop
--- Пример: ./help indexes def 20 idx_drop      ./help indexes def 22 idx_drop
+-- Запуск: ./help indexes def suppliers|category idx_drop
+-- Пример: ./help indexes def suppliers idx_drop      ./help indexes def category idx_drop
 \set QUIET on
 \ir def_config.sql
 \set QUIET off

@@ -1,19 +1,19 @@
 -- Сравнение планов запросов, задание 2:
---   в.20 - таблицы запроса БЕЗ индексов (никаких, в т.ч. PRIMARY KEY): показывается, что
+--   suppliers - таблицы запроса БЕЗ индексов (никаких, в т.ч. PRIMARY KEY): показывается, что
 --          индексов нет, и по плану запроса - что индексы не используются;
---   в.22 - удаляются все индексы и создаётся один индекс ПРОДАЖА(товар) btree;
+--   category - удаляются все индексы и создаётся один индекс ПРОДАЖА(товар) btree;
 -- 5 выполнений запроса, таблица времени в мс, выделено минимальное; EXPLAIN ANALYZE того же
 -- запроса и проверка плана (def_plan_check.sql)
--- Запуск: ./help indexes def 20 2 ["поставщик1" "поставщик2"]   ./help indexes def 22 2 [категория]
--- Пример: ./help indexes def 20 2 "ООО Турман" "ЧП Загорье"     ./help indexes def 22 2 мебель
+-- Запуск: ./help indexes def suppliers 2 ["поставщик1" "поставщик2"]   ./help indexes def category 2 [категория]
+-- Пример: ./help indexes def suppliers 2 "ООО Турман" "ЧП Загорье"     ./help indexes def category 2 мебель
 \set QUIET on
 \ir def_config.sql
 \ir def_drop_all.sql
-\if :is_v20
+\if :is_primary
 \set cond2 'без индексов'
 \else
 \set cond2 'с индексом ПРОДАЖА(товар) btree'
-CREATE INDEX def22_продажа_товар ON ПРОДАЖА USING btree (товар);
+CREATE INDEX defcategory_продажа_товар ON ПРОДАЖА USING btree (товар);
 ANALYZE ПРОДАЖА;
 \endif
 DROP TABLE IF EXISTS def_время;
@@ -31,7 +31,7 @@ SELECT t.relname AS "таблица",
        LEFT JOIN pg_class ic ON ic.oid = i.indexrelid
  GROUP BY t.relname
  ORDER BY 1;
-\if :is_v20
+\if :is_primary
 SELECT count(*) = 0 AS no_idx
   FROM pg_index i JOIN pg_class t ON t.oid = i.indrelid
  WHERE t.relname = ANY (:'tbls'::text[]) \gset

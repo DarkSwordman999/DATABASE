@@ -1,11 +1,11 @@
--- Выбор сценария «Индексы и замеры» по первому параметру (20 или 22, по умолчанию 20)
--- и загрузка его настроек из vNN_config.sql
--- Пример: ./help indexes time 22  (arg1 = 22 - настройки из v22_config.sql)
+-- Выбор сценария «Индексы и замеры» по первому параметру (products или stores, по умолчанию products)
+-- и загрузка его настроек из products_config.sql или stores_config.sql
+-- Пример: ./help indexes time stores  (arg1 = stores - настройки из stores_config.sql)
 \if :{?arg1} \else \set arg1 '' \endif
-SELECT CASE WHEN :'arg1' IN ('20', '22') THEN :'arg1' ELSE '20' END AS variant \gset
-\set cfg v :variant _config.sql
+SELECT CASE WHEN :'arg1' IN ('products', 'stores') THEN :'arg1' ELSE 'products' END AS variant \gset
+\set cfg :variant _config.sql
 \ir :cfg
-SELECT :'variant' = '20' AS is_v20 \gset
+SELECT :'variant' = 'products' AS is_primary \gset
 \set idx_name ПРОДАЖА_ :ref_fk _idx
 -- файлы с текстом запросов (для вывода вместе с текстом запроса):
 -- запрос (*) - query_path, запрос EXPLAIN (join_query, where_cond) - cfg_path

@@ -30,4 +30,4 @@
 
 Оба сценария Windows переключают консоль на UTF-8. Программы передают кириллицу в SQL Server строковыми параметрами Unicode и выводят результаты в UTF-8, в том числе при перенаправлении в файл.
 
-Категория и поставщик проверяются до запуска по данным в MS SQL Server ([`../migration/check_db.sql`](../migration/check_db.sql)). Результаты прогонов — [`../results/clients_v20_results.txt`](../results/clients_v20_results.txt), [`../results/clients_v22_results.txt`](../results/clients_v22_results.txt).
+Категория и поставщик проверяются до запуска по данным в MS SQL Server ([`../migration/check_db.sql`](../migration/check_db.sql)). Результаты прогонов — [`../results/clients_dotnet_results.txt`](../results/clients_dotnet_results.txt), [`../results/clients_python_results.txt`](../results/clients_python_results.txt).

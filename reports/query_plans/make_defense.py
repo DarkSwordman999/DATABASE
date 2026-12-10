@@ -1,6 +1,6 @@
-"""Отчёты сравнения планов запросов: reports/query_plans/Проверка_сценарий_20.txt и Проверка_сценарий_22.txt
-Собираются из протоколов прогона results/query_plan_v20_protocol.txt, results/query_plan_v22_protocol.txt
-(./help indexes def 20 и ./help indexes def 22) и results/query_plan_restore_protocol.txt (./help indexes def restore);
+"""Отчёты сравнения планов запросов: reports/query_plans/Проверка_поставщики.txt и Проверка_категория.txt
+Собираются из протоколов прогона results/query_plan_suppliers_protocol.txt, results/query_plan_category_protocol.txt
+(./help indexes def suppliers и ./help indexes def category) и results/query_plan_restore_protocol.txt (./help indexes def restore);
 числа в таблице сравнения и выводах берутся из протоколов.
 Запуск из корня проекта: python reports/query_plans/make_defense.py
 """
@@ -13,13 +13,13 @@ LINE = "-" * 78
 DLINE = "=" * 78
 
 VARIANTS = {
-    20: dict(
+    'suppliers': dict(
         query="суммарной выручки от продажи товаров двух поставщиков с заданными именами",
         tables="ПРОДАЖА, ТОВАР, ПОСТАВЩИК",
-        indexes=[("1) ПРОДАЖА по полю товар - btree", "def20_продажа_товар"),
-                 ("2) ТОВАР по полю код - hash", "def20_товар_код"),
-                 ("   ТОВАР по полю поставщик - hash", "def20_товар_поставщик"),
-                 ("3) ПОСТАВЩИК по полю название - btree", "def20_поставщик_название")],
+        indexes=[("1) ПРОДАЖА по полю товар - btree", "defsuppliers_продажа_товар"),
+                 ("2) ТОВАР по полю код - hash", "defsuppliers_товар_код"),
+                 ("   ТОВАР по полю поставщик - hash", "defsuppliers_товар_поставщик"),
+                 ("3) ПОСТАВЩИК по полю название - btree", "defsuppliers_поставщик_название")],
         task3="и выполнить запрос один раз - с фиксацией времени любым способом,\n"
               "     и один раз командой EXPLAIN ANALYZE.",
         notes=["В таблице ПОСТАВЩИК поле наименования называется «название» (DATA/create_tables), "
@@ -29,27 +29,27 @@ VARIANTS = {
                "«один раз с фиксацией времени» выполнено с запасом, чтобы сравнение с заданием 2 "
                "не зависело от разброса отдельного замера."],
         params='"ООО Турман" "ЧП Загорье"',
-        example='./help indexes def 20 1 "ООО Турман" "ЧП Загорье"',
+        example='./help indexes def suppliers 1 "ООО Турман" "ЧП Загорье"',
         cond2="без индексов, минимум из 5",
         result="Суммарная выручка поставщиков ООО Турман и ЧП Загорье",
         share="товары двух поставщиков из пяти (4 товара из 10, около 40 % строк ПРОДАЖА)",
     ),
-    22: dict(
+    'category': dict(
         query="суммарной выручки от продажи товаров заданной категории",
         tables="ПРОДАЖА, ТОВАР, КАТЕГОРИЯ",
-        indexes=[("1) ПРОДАЖА по полю товар - btree", "def22_продажа_товар"),
-                 ("2) ТОВАР по полю код - hash", "def22_товар_код"),
-                 ("   ТОВАР по полю категория - hash", "def22_товар_категория"),
-                 ("3) КАТЕГОРИЯ по полю наименование - hash", "def22_категория_наименование")],
+        indexes=[("1) ПРОДАЖА по полю товар - btree", "defcategory_продажа_товар"),
+                 ("2) ТОВАР по полю код - hash", "defcategory_товар_код"),
+                 ("   ТОВАР по полю категория - hash", "defcategory_товар_категория"),
+                 ("3) КАТЕГОРИЯ по полю наименование - hash", "defcategory_категория_наименование")],
         task3="и выполнить запрос 5 раз с фиксацией времени (минимальное выделено),\n"
               "     и один раз командой EXPLAIN ANALYZE.",
         notes=["В задании 2 перед замерами удаляются все индексы таблиц запроса и создаётся один "
                f"индекс ПРОДАЖА(товар) btree ({D}z2_noidx.sql). Индекс таблицы ПРОДАЖА построен, "
-               "как и в сценарии 20, по полю-ссылке товар (btree). Пункт 2) задания «товар код, "
+               "как и в сценарии suppliers, по полю-ссылке товар (btree). Пункт 2) задания «товар код, "
                "категории (hash)» выполнен как два hash-индекса таблицы ТОВАР: по полю код и по "
                "полю-ссылке категория."],
         params="мебель",
-        example="./help indexes def 22 1 мебель",
+        example="./help indexes def category 1 мебель",
         cond2="с индексом ПРОДАЖА(товар), мин. из 5",
         result="Суммарная выручка от продажи товаров категории «мебель»",
         share="товары одной категории из двух (5 товаров из 10, около 50 % строк ПРОДАЖА)",
@@ -88,7 +88,7 @@ def numbers(proto):
 
 def report(v):
     c = VARIANTS[v]
-    proto = read(f"results/query_plan_v{v}_protocol.txt")
+    proto = read(f"results/query_plan_{v}_protocol.txt")
     restore = read("results/query_plan_restore_protocol.txt")
     n = numbers(proto)
     diff = (n["min3"] - n["min2"]) / n["min2"] * 100
@@ -110,7 +110,7 @@ def report(v):
             "  табличное пространство indexes_tbs на диске D:). Запуск - из PowerShell в корне проекта.",
             "", LINE, "Команды ./help (в скобках - выполняемый файл)", LINE,
             f"  ./help indexes def {v}                 задания 1-3 подряд            ({D}z_all.sql)",
-            f"  ./help indexes def {v} 1 [парам.]      задание 1: сводная таблица    ({D}z1_query.sql, {D}v{v}_query.sql)",
+            f"  ./help indexes def {v} 1 [парам.]      задание 1: сводная таблица    ({D}z1_query.sql, {D}{v}_query.sql)",
             f"  ./help indexes def {v} 2 [парам.]      задание 2: 5 замеров          ({D}z2_noidx.sql)",
             f"  ./help indexes def {v} 3 [парам.]      задание 3: индексы, замеры    ({D}z3_idx.sql)",
             f"  ./help indexes def {v} idx             индексы таблиц запроса        ({D}show_idx.sql)",
@@ -118,7 +118,7 @@ def report(v):
             f"  ./help indexes def restore            вернуть PRIMARY KEY           ({D}restore.sql)",
             f"  Параметры по умолчанию: {c['params']}; пример: {c['example']}",
             "  Каждая команда печатает строку «>>> Файл: ...» - путь выполняемого сценария.",
-            wrap(f"Сценарии 20 и 22 независимы: индексы задания 3 называются def20_* и def22_*, "
+            wrap(f"Сценарии suppliers и category независимы: индексы задания 3 называются defsuppliers_* и defcategory_*, "
                  f"и любая команда сценария удаляет индексы другого сценария ({D}config.sql), "
                  f"поэтому вручную индексы удалять не нужно."),
             wrap(f"Вспомогательные файлы: {D}config.sql (настройки сценария, текст запроса :q), "
@@ -127,7 +127,7 @@ def report(v):
                  "минимум), def_plan_check.sql (узлы плана и использование индексов), def_indexes.sql "
                  "(список индексов)."),
             "  Листинг программы: reports/query_plans/Листинг_программы.txt",
-            "", LINE, f"Результат прогона ./help indexes def {v} (протокол results/query_plan_v{v}_protocol.txt)",
+            "", LINE, f"Результат прогона ./help indexes def {v} (протокол results/query_plan_{v}_protocol.txt)",
             LINE, proto, "", LINE, "Сравнение и выводы", LINE]
     rows = [(c["cond2"], n["min2"]), ("с индексами, минимум из 5", n["min3"]),
             ("EXPLAIN ANALYZE (с индексами)", n["ex3"])]
@@ -139,7 +139,7 @@ def report(v):
     same = abs(diff) < 10
     out += ["",
             f"1) {c['result']} составила {n['total']} ден. ед.",
-            wrap(f"2) Время выполнения {'без индексов' if v == 20 else 'с одним индексом ПРОДАЖА(товар)'} "
+            wrap(f"2) Время выполнения {'без индексов' if v == "suppliers" else 'с одним индексом ПРОДАЖА(товар)'} "
                  f"и со всеми индексами сценария "
                  + (f"практически одинаково (разница {diff:+.1f} %, в пределах разброса отдельных "
                     f"замеров)." if same else f"отличается на {diff:+.1f} %.")
@@ -165,7 +165,7 @@ def report(v):
 
 if __name__ == "__main__":
     for v in VARIANTS:
-        path = os.path.join(ROOT, "reports", "query_plans", f"Проверка_сценарий_{v}.txt")
+        path = os.path.join(ROOT, "reports", "query_plans", {"suppliers": "Проверка_поставщики.txt", "category": "Проверка_категория.txt"}[v])
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(report(v))
         print(path)

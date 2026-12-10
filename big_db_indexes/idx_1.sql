@@ -1,7 +1,7 @@
 -- «Индексы и замеры», этап 3: индекс в ПРОДАЖА по полю-ссылке на таблицу-справочник сценария (аналог idx_1)
--- arg1 - сценарий (20|22), arg2 - тип индекса (btree|hash, по умолчанию btree)
--- Запуск: ./help indexes idx1 20 hash      s.bat big_db_indexes\idx_1.sql 20 hash
--- Пример: ./help indexes idx1 22 btree
+-- arg1 - сценарий (products|stores), arg2 - тип индекса (btree|hash, по умолчанию btree)
+-- Запуск: ./help indexes idx1 products hash      s.bat big_db_indexes\idx_1.sql products hash
+-- Пример: ./help indexes idx1 stores btree
 \set ON_ERROR_STOP on
 \set QUIET on
 \ir config.sql

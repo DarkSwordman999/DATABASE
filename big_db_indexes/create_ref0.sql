@@ -1,12 +1,12 @@
 -- «Индексы и замеры», этап 3: таблица-справочник сценария С ключевым полем (PRIMARY KEY => есть индекс)
 -- Аналог create_товар0. После пересоздания таблица заново заполняется (copy_ref.sql).
--- Запуск: ./help indexes pk1 20|22      s.bat big_db_indexes\create_ref0.sql 20
--- Пример: ./help indexes pk1 22
+-- Запуск: ./help indexes pk1 products|stores      s.bat big_db_indexes\create_ref0.sql products
+-- Пример: ./help indexes pk1 stores
 \set ON_ERROR_STOP on
 \set QUIET on
 \ir config.sql
 DROP TABLE IF EXISTS :"ref_table";
-\if :is_v20
+\if :is_primary
 CREATE TABLE ТОВАР (
   код		int PRIMARY KEY,	-- код товара (есть индекс ТОВАР_pkey)
   наименование	varchar(20) NULL,	-- наименование/название

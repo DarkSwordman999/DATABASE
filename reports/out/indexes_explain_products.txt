@@ -1,0 +1,54 @@
+> ./help indexes explain products 1
+>>> Файл: big_db_indexes/explain.sql
+ таблица |      индекс       |                                определение                                 
+---------+-------------------+----------------------------------------------------------------------------
+ ПРОДАЖА | ПРОДАЖА_товар_idx | CREATE INDEX "ПРОДАЖА_товар_idx" ON public."ПРОДАЖА" USING btree ("товар")
+ ТОВАР   | ТОВАР_pkey        | CREATE UNIQUE INDEX "ТОВАР_pkey" ON public."ТОВАР" USING btree ("код")
+(2 строки)
+
+
+--- EXPLAIN (оценка стоимости, без выполнения) ---
+SELECT sum(ПРОДАЖА.количество * ТОВАР.цена2) AS sum1 FROM ПРОДАЖА INNER JOIN ТОВАР ON ТОВАР.код = ПРОДАЖА.товар WHERE ТОВАР.категория = 1
+                                            QUERY PLAN                                             
+---------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=28313.33..28313.34 rows=1 width=32)
+   ->  Gather  (cost=28313.10..28313.31 rows=2 width=32)
+         Workers Planned: 2
+         ->  Partial Aggregate  (cost=27313.10..27313.11 rows=1 width=32)
+               ->  Hash Join  (cost=1.19..24188.10 rows=416667 width=9)
+                     Hash Cond: ("ПРОДАЖА"."товар" = "ТОВАР"."код")
+                     ->  Parallel Seq Scan on "ПРОДАЖА"  (cost=0.00..21072.33 rows=833333 width=8)
+                     ->  Hash  (cost=1.12..1.12 rows=5 width=9)
+                           ->  Seq Scan on "ТОВАР"  (cost=0.00..1.12 rows=5 width=9)
+                                 Filter: ("категория" = 1)
+(10 строк)
+
+--- EXPLAIN ANALYZE (фактическое выполнение) ---
+                                                                      QUERY PLAN                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=28313.33..28313.34 rows=1 width=32) (actual time=1352.289..1380.379 rows=1.00 loops=1)
+   Buffers: shared hit=12746
+   ->  Gather  (cost=28313.10..28313.31 rows=2 width=32) (actual time=1351.711..1380.360 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=12746
+         ->  Partial Aggregate  (cost=27313.10..27313.11 rows=1 width=32) (actual time=1222.694..1222.700 rows=1.00 loops=3)
+               Buffers: shared hit=12746
+               ->  Hash Join  (cost=1.19..24188.10 rows=416667 width=9) (actual time=2.344..816.053 rows=332893.33 loops=3)
+                     Hash Cond: ("ПРОДАЖА"."товар" = "ТОВАР"."код")
+                     Buffers: shared hit=12746
+                     ->  Parallel Seq Scan on "ПРОДАЖА"  (cost=0.00..21072.33 rows=833333 width=8) (actual time=0.048..237.206 rows=666666.67 loops=3)
+                           Buffers: shared hit=12739
+                     ->  Hash  (cost=1.12..1.12 rows=5 width=9) (actual time=2.265..2.266 rows=5.00 loops=3)
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=7
+                           ->  Seq Scan on "ТОВАР"  (cost=0.00..1.12 rows=5 width=9) (actual time=2.240..2.246 rows=5.00 loops=3)
+                                 Filter: ("категория" = 1)
+                                 Rows Removed by Filter: 5
+                                 Buffers: shared hit=7
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.306 ms
+ Execution Time: 1380.455 ms
+(24 строки)
+

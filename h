@@ -57,9 +57,11 @@ set_addr() {
     export "${1}HOST=$addr"
 }
 
-need_variant() {
-    if [ "$1" != "20" ] && [ "$1" != "22" ]; then
-        echo "ОШИБКА: Укажите сценарий 20 или 22"
+need_profile() {
+    local value="$1" first="$2" second="$3"
+    if [[ "$value" != "$first" && "$value" != "$second" ]]; then
+        printf 'ОШИБКА: допустимые профили: %s, %s.
+' "$first" "$second" >&2
         exit 1
     fi
 }
@@ -92,7 +94,7 @@ need_task() {
 param_error() {
     local v=$2 re_date='^[0-9]{2}\.[0-9]{2}\.[0-9]{4}$' re_year='^(19|20)[0-9]{2}$'
     case "$1" in
-        variant) [[ $v == 20 || $v == 22 ]] || echo "нужен сценарий 20 или 22" ;;
+        profile) [[ "$v" =~ ^(products|stores|suppliers|category|single|multipart|categories|customers|boundary|invalid)$ ]] || echo "неизвестный профиль" ;;
         int)     [[ $v =~ ^[1-9][0-9]*$ ]] || echo "нужно целое число больше 0" ;;
         n)       [[ $v =~ ^[0-9]+$ ]] || echo "нужно целое число (0 и больше)" ;;
         *#)      [[ $v =~ ^[0-9]+$ ]] || echo "нужен код - целое число" ;;
@@ -185,24 +187,24 @@ help_sales() {
     echo "================== SALES: БАЗА И ЗАДАНИЯ =================="
     echo "  ./h db              - загрузить SALES в пустую базу  [DATA/bootstrap.sql]"
     echo "  ./h counts          - количество строк в таблицах  [helper/counts.sql]"
-    echo "  ./h supply-by-category [дата1 дата2 [категория]]  - объём поставок по категории и кварталу  [tasks/v20_task1.sql]"
+    echo "  ./h supply-by-category [дата1 дата2 [категория]]  - объём поставок по категории и кварталу  [tasks/goods_task1.sql]"
     echo "                                         пример: ./h supply-by-category 01.01.2021 31.12.2022 мебель"
-    echo "  ./h sales-by-weekday [год1 год2 [день недели]]  - продажи (шт) по дню недели и району  [tasks/v20_task2.sql]"
+    echo "  ./h sales-by-weekday [год1 год2 [день недели]]  - продажи (шт) по дню недели и району  [tasks/goods_task2.sql]"
     echo "                                         пример: ./h sales-by-weekday 2019 2023 пн"
-    echo "  ./h revenue-by-supplier [дата1 дата2 [поставщик]]  - выручка по поставщику и декаде  [tasks/v22_task1.sql]"
+    echo "  ./h revenue-by-supplier [дата1 дата2 [поставщик]]  - выручка по поставщику и декаде  [tasks/customers_task1.sql]"
     echo "                                         пример: ./h revenue-by-supplier 01.07.2019 30.06.2023 \"ООО Турман\""
-    echo "  ./h spending-by-season [год1 год2 [время года]]   - затраты клиентов по сезону и полу  [tasks/v22_task2.sql]"
+    echo "  ./h spending-by-season [год1 год2 [время года]]   - затраты клиентов по сезону и полу  [tasks/customers_task2.sql]"
     echo "                                         пример: ./h spending-by-season 2018 2022 зима"
     echo "  ./h all             - все 4 задания с параметрами по умолчанию  [tasks/*.sql]"
     echo "  ./h sales lan         - настроить pg_hba.conf и брандмауэр для сети (от администратора)  [lan_server/setup_lan.ps1]"
     echo "  ./h sales client [адрес] сценарий [a1 a2 a3] - сценарий через s_lan.bat на сервере в сети (по умолч. postgres@192.168.0.102:5432)  [lan_server/s_lan.bat]"
-    echo "                                         пример: ./h sales client 192.168.0.102 tasks/v20_task1.sql 01.01.2021 31.12.2022 мебель"
-    echo "                                                 ./h sales client postgres@192.168.0.102:5432 tasks/v22_task1.sql 01.07.2019 30.06.2023 \"ООО Турман\""
+    echo "                                         пример: ./h sales client 192.168.0.102 tasks/goods_task1.sql 01.01.2021 31.12.2022 мебель"
+    echo "                                                 ./h sales client postgres@192.168.0.102:5432 tasks/customers_task1.sql 01.07.2019 30.06.2023 \"ООО Турман\""
     echo "  ./h srv [адрес] [check]   - сервер в сети PMII (по умолч. stud@192.168.1.50:5432): подключение и таблицы  [lan_server/check_server.sql]"
     echo "                                         пример: ./h srv 192.168.1.50 check"
-    echo "  ./h srv [адрес] v20|v22 1|2 [параметры] - задание сценария на сервере в сети  [tasks/vNN_taskN.sql]"
-    echo "                                         пример: ./h srv 192.168.1.50 v20 1 01.01.2021 31.12.2022 мебель"
-    echo "                                                 ./h srv stud@192.168.1.50:5432 v22 2 2018 2022 зима"
+    echo "  ./h srv [адрес] goods|customers 1|2 [параметры] - задание сценария на сервере в сети  [tasks/{goods,customers}_taskN.sql]"
+    echo "                                         пример: ./h srv 192.168.1.50 goods 1 01.01.2021 31.12.2022 мебель"
+    echo "                                                 ./h srv stud@192.168.1.50:5432 customers 2 2018 2022 зима"
     echo "  ./h srv [адрес] all       - проверка и все 4 задания на сервере; ./h srv [адрес] psql - консоль"
     echo "  (адрес - [пользователь@]хост[:порт]; пароль - SRV_PASS или pgpass.conf)"
 }
@@ -214,48 +216,48 @@ help_indexes() {
     echo "  ./h indexes restore           - вернуть 1000 записей ПРОДАЖА из исходного набора SALES  [big_db_indexes/restore_sales.sql]"
     echo "  ./h indexes tbs [каталог]     - вынести ПРОДАЖА в табличное пространство (D:/PG_TBS)  [big_db_indexes/tablespace.sql]"
     echo "                                         пример: ./h indexes tbs D:/PG_TBS"
-    echo "  ./h indexes time 20|22 [замеров]   - время запроса (*) по CURRENT_TIME (по умолч. 5 замеров)  [big_db_indexes/time_current.sql, запрос big_db_indexes/vNN_query.sql]"
-    echo "                                         пример: ./h indexes time 20 5      ./h indexes time 22 10"
-    echo "  ./h indexes timing 20|22 [замеров] - время запроса (*) по \\timing on (по умолч. 5 замеров)  [big_db_indexes/time_timing.sql, запрос big_db_indexes/vNN_query.sql]"
-    echo "                                         пример: ./h indexes timing 20 5    ./h indexes timing 22 10"
-    echo "  ./h indexes idx 20|22         - индексы ПРОДАЖА и таблицы-справочника  [big_db_indexes/idx_names.sql]"
-    echo "                                         пример: ./h indexes idx 20      ./h indexes idx 22"
-    echo "  ./h indexes idx1 20|22 [btree|hash] - создать индекс ПРОДАЖА по полю-ссылке (по умолч. btree)  [big_db_indexes/idx_1.sql]"
-    echo "                                         пример: ./h indexes idx1 20 btree      ./h indexes idx1 22 hash"
-    echo "  ./h indexes idx0 20|22        - удалить индекс ПРОДАЖА по полю-ссылке  [big_db_indexes/idx_0.sql]"
-    echo "                                         пример: ./h indexes idx0 20      ./h indexes idx0 22"
-    echo "  ./h indexes pk1 20|22         - справочник с PRIMARY KEY  [big_db_indexes/create_ref0.sql]"
-    echo "                                         пример: ./h indexes pk1 20      ./h indexes pk1 22"
-    echo "  ./h indexes pk0 20|22         - справочник без PRIMARY KEY  [big_db_indexes/create_ref1.sql]"
-    echo "                                         пример: ./h indexes pk0 20      ./h indexes pk0 22"
-    echo "  ./h indexes copy 20|22        - перезагрузить справочник из DATA/SOURCE  [big_db_indexes/copy_ref.sql]"
-    echo "                                         пример: ./h indexes copy 20      ./h indexes copy 22"
-    echo "  ./h indexes explain 20|22 [1] - EXPLAIN / EXPLAIN ANALYZE (1 - с WHERE)  [big_db_indexes/explain.sql, запрос big_db_indexes/vNN_config.sql]"
-    echo "                                         пример: ./h indexes explain 20 1      ./h indexes explain 22"
-    echo "  ./h indexes measure 20|22 [прогонов] - протокол замеров (по умолч. 3 прогона) -> results/indexes_vNN_results.txt  [big_db_indexes/measure.sql, запросы big_db_indexes/vNN_config.sql]"
-    echo "                                         пример: ./h indexes measure 20 3      ./h indexes measure 22 5"
-    echo "  ./h indexes results 20|22     - показать протокол замеров  [results/indexes_vNN_results.txt]"
-    echo "                                         пример: ./h indexes results 20      ./h indexes results 22"
-    echo "  (запрос (*) и настройки сценария: big_db_indexes/vNN_query.sql, big_db_indexes/vNN_config.sql, big_db_indexes/config.sql)"
+    echo "  ./h indexes time products|stores [замеров]   - время запроса (*) по CURRENT_TIME (по умолч. 5 замеров)  [big_db_indexes/time_current.sql, запрос big_db_indexes/{products,stores}_query.sql]"
+    echo "                                         пример: ./h indexes time products 5      ./h indexes time stores 10"
+    echo "  ./h indexes timing products|stores [замеров] - время запроса (*) по \\timing on (по умолч. 5 замеров)  [big_db_indexes/time_timing.sql, запрос big_db_indexes/{products,stores}_query.sql]"
+    echo "                                         пример: ./h indexes timing products 5    ./h indexes timing stores 10"
+    echo "  ./h indexes idx products|stores         - индексы ПРОДАЖА и таблицы-справочника  [big_db_indexes/idx_names.sql]"
+    echo "                                         пример: ./h indexes idx products      ./h indexes idx stores"
+    echo "  ./h indexes idx1 products|stores [btree|hash] - создать индекс ПРОДАЖА по полю-ссылке (по умолч. btree)  [big_db_indexes/idx_1.sql]"
+    echo "                                         пример: ./h indexes idx1 products btree      ./h indexes idx1 stores hash"
+    echo "  ./h indexes idx0 products|stores        - удалить индекс ПРОДАЖА по полю-ссылке  [big_db_indexes/idx_0.sql]"
+    echo "                                         пример: ./h indexes idx0 products      ./h indexes idx0 stores"
+    echo "  ./h indexes pk1 products|stores         - справочник с PRIMARY KEY  [big_db_indexes/create_ref0.sql]"
+    echo "                                         пример: ./h indexes pk1 products      ./h indexes pk1 stores"
+    echo "  ./h indexes pk0 products|stores         - справочник без PRIMARY KEY  [big_db_indexes/create_ref1.sql]"
+    echo "                                         пример: ./h indexes pk0 products      ./h indexes pk0 stores"
+    echo "  ./h indexes copy products|stores        - перезагрузить справочник из DATA/SOURCE  [big_db_indexes/copy_ref.sql]"
+    echo "                                         пример: ./h indexes copy products      ./h indexes copy stores"
+    echo "  ./h indexes explain products|stores [1] - EXPLAIN / EXPLAIN ANALYZE (1 - с WHERE)  [big_db_indexes/explain.sql, запрос big_db_indexes/{products,stores}_config.sql]"
+    echo "                                         пример: ./h indexes explain products 1      ./h indexes explain stores"
+    echo "  ./h indexes measure products|stores [прогонов] - протокол замеров (по умолч. 3 прогона) -> results/indexes_{products,stores}_results.txt  [big_db_indexes/measure.sql, запросы big_db_indexes/{products,stores}_config.sql]"
+    echo "                                         пример: ./h indexes measure products 3      ./h indexes measure stores 5"
+    echo "  ./h indexes results products|stores     - показать протокол замеров  [results/indexes_{products,stores}_results.txt]"
+    echo "                                         пример: ./h indexes results products      ./h indexes results stores"
+    echo "  (запрос (*) и настройки сценария: big_db_indexes/{products,stores}_query.sql, big_db_indexes/{products,stores}_config.sql, big_db_indexes/config.sql)"
     echo "  --- сравнение планов запросов: индексы и время запроса сценария (big_db_indexes/def_*.sql) ---"
-    echo "  ./h indexes def 20 [all] [\"поставщик1\" \"поставщик2\"] - в.20: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]"
-    echo "                                         пример: ./h indexes def 20 all \"ООО Турман\" \"ЧП Загорье\""
-    echo "  ./h indexes def 22 [all] [категория]  - в.22: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]"
-    echo "                                         пример: ./h indexes def 22 all мебель"
-    echo "  ./h indexes def 20|22 1 [параметры] - 1) запрос сценария и результат  [big_db_indexes/def_z1_query.sql, запрос big_db_indexes/def_vNN_query.sql]"
-    echo "                                         пример: ./h indexes def 20 1 \"ООО Турман\" \"ЧП Загорье\"      ./h indexes def 22 1 мебель"
-    echo "  ./h indexes def 20|22 2 [параметры] - 2) в.20 без индексов (показ: индексов 0, в плане не используются), в.22 с индексом ПРОДАЖА(товар) btree: 5 замеров в мс, минимум, EXPLAIN ANALYZE  [big_db_indexes/def_z2_noidx.sql, запрос big_db_indexes/def_vNN_query.sql]"
-    echo "                                         пример: ./h indexes def 20 2 \"ООО Турман\" \"ЧП Загорье\"      ./h indexes def 22 2 мебель"
-    echo "  ./h indexes def 20|22 3 [параметры] - 3) индексы сценария, 5 замеров в мс, минимум, EXPLAIN ANALYZE, использование индексов в плане  [big_db_indexes/def_z3_idx.sql, запрос big_db_indexes/def_vNN_query.sql]"
-    echo "                                         пример: ./h indexes def 20 3 \"ООО Турман\" \"ЧП Загорье\"      ./h indexes def 22 3 мебель"
-    echo "  ./h indexes def 20|22 idx         - индексы таблиц запроса сценария  [big_db_indexes/def_show_idx.sql]"
-    echo "                                         пример: ./h indexes def 20 idx      ./h indexes def 22 idx"
-    echo "  ./h indexes def 20|22 idx_drop    - удалить индексы задания 3 своего сценария (def20_* / def22_*), остальные и PRIMARY KEY не трогаются  [big_db_indexes/def_idx_drop.sql]"
-    echo "                                         пример: ./h indexes def 20 idx_drop      ./h indexes def 22 idx_drop"
-    echo "  ./h indexes def 20|22 idx_add     - создать индексы задания 3 своего сценария (def20_* / def22_*) без замеров  [big_db_indexes/def_idx_add.sql]"
-    echo "                                         пример: ./h indexes def 20 idx_add      ./h indexes def 22 idx_add"
+    echo "  ./h indexes def suppliers [all] [\"поставщик1\" \"поставщик2\"] - suppliers: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_{suppliers,category}_query.sql]"
+    echo "                                         пример: ./h indexes def suppliers all \"ООО Турман\" \"ЧП Загорье\""
+    echo "  ./h indexes def category [all] [категория]  - category: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_{suppliers,category}_query.sql]"
+    echo "                                         пример: ./h indexes def category all мебель"
+    echo "  ./h indexes def suppliers|category 1 [параметры] - 1) запрос сценария и результат  [big_db_indexes/def_z1_query.sql, запрос big_db_indexes/def_{suppliers,category}_query.sql]"
+    echo "                                         пример: ./h indexes def suppliers 1 \"ООО Турман\" \"ЧП Загорье\"      ./h indexes def category 1 мебель"
+    echo "  ./h indexes def suppliers|category 2 [параметры] - 2) suppliers без индексов (показ: индексов 0, в плане не используются), category с индексом ПРОДАЖА(товар) btree: 5 замеров в мс, минимум, EXPLAIN ANALYZE  [big_db_indexes/def_z2_noidx.sql, запрос big_db_indexes/def_{suppliers,category}_query.sql]"
+    echo "                                         пример: ./h indexes def suppliers 2 \"ООО Турман\" \"ЧП Загорье\"      ./h indexes def category 2 мебель"
+    echo "  ./h indexes def suppliers|category 3 [параметры] - 3) индексы сценария, 5 замеров в мс, минимум, EXPLAIN ANALYZE, использование индексов в плане  [big_db_indexes/def_z3_idx.sql, запрос big_db_indexes/def_{suppliers,category}_query.sql]"
+    echo "                                         пример: ./h indexes def suppliers 3 \"ООО Турман\" \"ЧП Загорье\"      ./h indexes def category 3 мебель"
+    echo "  ./h indexes def suppliers|category idx         - индексы таблиц запроса сценария  [big_db_indexes/def_show_idx.sql]"
+    echo "                                         пример: ./h indexes def suppliers idx      ./h indexes def category idx"
+    echo "  ./h indexes def suppliers|category idx_drop    - удалить индексы задания 3 своего сценария (defsuppliers_* / defcategory_*), остальные и PRIMARY KEY не трогаются  [big_db_indexes/def_idx_drop.sql]"
+    echo "                                         пример: ./h indexes def suppliers idx_drop      ./h indexes def category idx_drop"
+    echo "  ./h indexes def suppliers|category idx_add     - создать индексы задания 3 своего сценария (defsuppliers_* / defcategory_*) без замеров  [big_db_indexes/def_idx_add.sql]"
+    echo "                                         пример: ./h indexes def suppliers idx_add      ./h indexes def category idx_add"
     echo "  ./h indexes def restore           - удалить индексы защиты, вернуть PRIMARY KEY  [big_db_indexes/def_restore.sql]"
-    echo "  (нужна объёмная ПРОДАЖА: ./h indexes gen; в.20 по умолч. \"ООО Турман\" \"ЧП Загорье\", в.22 - мебель)"
+    echo "  (нужна объёмная ПРОДАЖА: ./h indexes gen; products по умолч. \"ООО Турман\" \"ЧП Загорье\", stores - мебель)"
     echo "  (параметры проверяются до запуска: поставщики - из ПОСТАВЩИК и разные, категория - из КАТЕГОРИЯ; при ошибке - список допустимых)"
 }
 
@@ -265,12 +267,12 @@ help_catalog() {
 
 help_backup() {
     echo "================== Резервное копирование: РЕЗЕРВНОЕ КОПИРОВАНИЕ =================="
-    echo "  ./h backup all [20|22 [каталог]] - пп. 1-10 целиком -> results/backup_vNN_protocol.txt  [backup/run_all.bat]"
-    echo "                                         пример: ./h backup all 20      ./h backup all 22 D:/BACKUP_WORK"
+    echo "  ./h backup all [single|multipart [каталог]] - пп. 1-10 целиком -> results/backup_{single,multipart}_protocol.txt  [backup/run_all.bat]"
+    echo "                                         пример: ./h backup all single      ./h backup all multipart D:/BACKUP_WORK"
     echo "  ./h backup base [база]       - создать базу (по умолч. base) из данных SALES  [backup/create_base.bat]"
     echo "                                         пример: ./h backup base base"
-    echo "  ./h backup tasks N [база] [20|22] - контрольные задачи сценария -> taskN-01..03  [backup/tasks.bat]"
-    echo "                                         пример: ./h backup tasks 0 base 20      ./h backup tasks 0 base 22"
+    echo "  ./h backup tasks N [база] [single|multipart] - контрольные задачи сценария -> taskN-01..03  [backup/tasks.bat]"
+    echo "                                         пример: ./h backup tasks 0 base single      ./h backup tasks 0 base multipart"
     echo "  ./h backup dump1|dump2 [база] - pg_dump в файл / rar  [backup/dump-1.bat, dump-2.bat]"
     echo "                                         пример: ./h backup dump1 base      ./h backup dump2 base"
     echo "  ./h backup dump3 [том [база]] - pg_dump в многотомный rar (размер тома, по умолч. 8k)  [backup/dump-3.bat]"
@@ -282,10 +284,10 @@ help_backup() {
     echo "                                         пример: ./h backup drop      ./h backup drop base"
     echo "  ./h backup restore N [база] - восстановить базу из N-томного rar-архива (N - любое): N=1 - base_rar.rar, N>=2 - base_rarM.part1..N.rar; нет архива из N томов - имеющийся перепаковывается  [backup/restore.bat]"
     echo "                                         пример: ./h backup restore 1      ./h backup restore 3      ./h backup restore 7"
-    echo "  ./h backup def 20 [дата1 дата2 [категория]] - в.20: DROP base, восстановление из однотомного base_rar.rar, задача 1  [backup/def_restore.bat, tasks/v20_task1.sql]"
-    echo "                                         пример: ./h backup def 20      ./h backup def 20 21.08.2020 20.08.2023 мебель"
-    echo "  ./h backup def 22 [год1 год2 [время года]] - в.22: DROP base, восстановление из многотомного base_rarM.part*.rar, задача 2  [backup/def_restore.bat, tasks/v22_task2.sql]"
-    echo "                                         пример: ./h backup def 22      ./h backup def 22 2018 2022 зима"
+    echo "  ./h backup def single [дата1 дата2 [категория]] - single: DROP base, восстановление из однотомного base_rar.rar, задача 1  [backup/def_restore.bat, tasks/goods_task1.sql]"
+    echo "                                         пример: ./h backup def single      ./h backup def single 21.08.2020 20.08.2023 мебель"
+    echo "  ./h backup def multipart [год1 год2 [время года]] - multipart: DROP base, восстановление из многотомного base_rarM.part*.rar, задача 2  [backup/def_restore.bat, tasks/customers_task2.sql]"
+    echo "                                         пример: ./h backup def multipart      ./h backup def multipart 2018 2022 зима"
     echo "  (каталог копий по умолч. backup/work; база по умолч. base, настройки - backup/config.bat)"
 }
 
@@ -300,16 +302,16 @@ help_migration() {
     echo "  ./h migration createdb          - создать базу SALES в MS SQL Server  [migration/COPY/create_DB]"
     echo "  ./h migration copy              - скопировать все таблицы sales из PostgreSQL  [migration/COPY/copy_to_MS_SQL.bat]"
     echo "  ./h migration disp              - проверить скопированные таблицы  [migration/COPY/disp.bat]"
-    echo "  ./h migration v20|v22 1|2 [параметры] - задания сценария в MS SQL Server (параметры - как ./h v20|v22)  [migration/tasks/vNN_taskN.sql]"
-    echo "                                         пример: ./h migration v20 1 21.08.2020 20.08.2023 мебель      ./h migration v20 2 2019 2023 пн"
-    echo "                                                 ./h migration v22 1 01.07.2019 30.06.2023 \"ООО Турман\"      ./h migration v22 2 2018 2022 зима"
+    echo "  ./h migration goods|customers 1|2 [параметры] - задания сценария в MS SQL Server (параметры - как ./h goods|customers)  [migration/tasks/{goods,customers}_taskN.sql]"
+    echo "                                         пример: ./h migration goods 1 21.08.2020 20.08.2023 мебель      ./h migration goods 2 2019 2023 пн"
+    echo "                                                 ./h migration customers 1 01.07.2019 30.06.2023 \"ООО Турман\"      ./h migration customers 2 2018 2022 зима"
     echo "  ./h migration console           - консоль sqlcmd  [migration/s0.bat]"
-    echo "  ./h migration def 20|22   - выполнить все этапы (20: КАТЕГОРИЯ, 22: КЛИЕНТ)  [migration/def/def_z_all.bat]"
-    echo "  ./h migration def drop [20|22] - удалить таблицу сценария в MS SQL Server  [migration/def/def_z1_drop.bat]"
-    echo "  ./h migration def dump [20|22] - выгрузить структуру и данные из PostgreSQL с актом времени  [migration/def/def_z2_dump.bat]"
-    echo "  ./h migration def create [20|22] - создать и заполнить таблицу, вывести данные и число строк  [migration/def/def_z3_create.bat]"
-    echo "  ./h migration def count [20|22] - показать число строк в PostgreSQL и MS SQL Server  [migration/def/def_z3_count.bat]"
-    echo "  ./h migration def rollback 20|22 - восстановить SALES из копии перед удалением  [migration/def/def_snapshot.bat]"
+    echo "  ./h migration def categories|customers   - выполнить все этапы (categories: КАТЕГОРИЯ, customers: КЛИЕНТ)  [migration/def/def_z_all.bat]"
+    echo "  ./h migration def drop [categories|customers] - удалить таблицу сценария в MS SQL Server  [migration/def/def_z1_drop.bat]"
+    echo "  ./h migration def dump [categories|customers] - выгрузить структуру и данные из PostgreSQL с актом времени  [migration/def/def_z2_dump.bat]"
+    echo "  ./h migration def create [categories|customers] - создать и заполнить таблицу, вывести данные и число строк  [migration/def/def_z3_create.bat]"
+    echo "  ./h migration def count [categories|customers] - показать число строк в PostgreSQL и MS SQL Server  [migration/def/def_z3_count.bat]"
+    echo "  ./h migration def rollback categories|customers - восстановить SALES из копии перед удалением  [migration/def/def_snapshot.bat]"
     echo "  ./h migration def restore - перекопировать все таблицы из PostgreSQL в MS SQL Server  [migration/def/def_restore.bat]"
 }
 
@@ -321,7 +323,7 @@ help_sql_reports() {
     echo "                                         пример: ./h sql_reports 1 01.01.2021 30.06.2021 8.5 10.5 Андрей"
     echo "  ./h sql_reports 2 [D1 D2 alpha [G]] - затраты на хранение (G - товар)  [sql_server_reports/calculate2.sql]"
     echo "                                         пример: ./h sql_reports 2 01.01.2021 30.06.2021 0.5 плащ"
-    echo "  ./h sql_reports def 20|22         - в.20: граничные значения P и M; в.22: ошибки при отрицательных P и M  [sql_server_reports/def_bonus.bat]"
+    echo "  ./h sql_reports def boundary|invalid         - boundary: граничные значения P и M; invalid: ошибки при отрицательных P и M  [sql_server_reports/def_bonus.bat]"
 }
 
 help_clients() {
@@ -416,7 +418,7 @@ full_help() {
     echo "  В [] - файл, который выполняет команда; при запуске он выводится строкой \">>> Файл: ...\"."
     echo "  Обработчик каждой команды - сценарий h (case, ветвь с именем команды)."
     echo "  Справка по одному разделу: ./h short - список блоков, ./h short indexes - только «Индексы и замеры»."
-    echo "  Параметры проверяются до запуска: число, формат (даты, годы, числа, 20|22), значения из базы"
+    echo "  Параметры проверяются до запуска: число, формат (даты, годы, числа, dotnet|python), значения из базы"
     echo "  (категория, поставщик, коды); при ошибке команда не выполняется [helper/args.txt, helper/menu.txt]."
     if [ "$1" = "example" ]; then
         echo "  Справка с примерами запуска; без примеров: ./h"
@@ -495,22 +497,22 @@ if [[ "$1" =~ ^[0-9]+$ ]] && line=$(grep -m1 "^$1|" helper/menu.txt); then
     exit 0
 fi
 
-# сравнение планов запросов: ./h indexes def 20|22 [шаг] [параметры] и ./h indexes def restore (big_db_indexes/def_*.sql)
+# сравнение планов запросов: ./h indexes def suppliers|category [шаг] [параметры] и ./h indexes def restore (big_db_indexes/def_*.sql)
 # аргументы функции: сценарий, шаг, параметры запроса
 indexes_def() {
     if [ "$1" = "restore" ]; then
         if [ $# -gt 1 ]; then echo "ОШИБКА: у ./h indexes def restore нет параметров"; exit 1; fi
         run big_db_indexes/def_restore.sql; exit 0
     fi
-    need_variant "$1"
+    need_profile "$1" suppliers category
     local step=${2:-all} f max
-    # параметров запроса: в.20 - не больше двух поставщиков, в.22 - одна категория
-    max=$([ "$1" = "20" ] && echo 4 || echo 3)
+    # параметров запроса: suppliers - не больше двух поставщиков, category - одна категория
+    max=$([ "$1" = "suppliers" ] && echo 4 || echo 3)
     case "$step" in idx|idx_drop|idx_add) max=2 ;; esac
     if [ $# -gt $max ]; then
         echo "ОШИБКА: лишние параметры: ${*:$((max + 1))}"
-        echo "  ./h indexes def 20 [all|1|2|3] [\"поставщик1\" \"поставщик2\"]   ./h indexes def 22 [all|1|2|3] [категория]"
-        echo "  ./h indexes def 20|22 idx|idx_drop|idx_add   ./h indexes def restore"
+        echo "  ./h indexes def suppliers [all|1|2|3] [\"поставщик1\" \"поставщик2\"]   ./h indexes def category [all|1|2|3] [категория]"
+        echo "  ./h indexes def suppliers|category idx|idx_drop|idx_add   ./h indexes def restore"
         exit 1
     fi
     case "$step" in
@@ -521,19 +523,19 @@ indexes_def() {
         idx)      run big_db_indexes/def_show_idx.sql "$1"; exit 0 ;;
         idx_drop) run big_db_indexes/def_idx_drop.sql "$1"; exit 0 ;;
         idx_add)  run big_db_indexes/def_idx_add.sql "$1"; exit 0 ;;
-        *)   echo "ОШИБКА: ./h indexes def 20|22 [all|1|2|3|idx|idx_drop|idx_add] [параметры]  или  ./h indexes def restore"; exit 1 ;;
+        *)   echo "ОШИБКА: ./h indexes def suppliers|category [all|1|2|3|idx|idx_drop|idx_add] [параметры]  или  ./h indexes def restore"; exit 1 ;;
     esac
-    # поставщики (в.20) или категория (в.22) должны быть в базе - иначе задание не запускается
+    # поставщики (suppliers) или категория (category) должны быть в базе - иначе задание не запускается
     RUN_STOP=1 run big_db_indexes/def_check_args.sql "$1" "$3" "$4" || exit 1
     run "$f" "$1" "$3" "$4"
 }
 
 # число и формат параметров команды - по helper/args.txt
 case "$1" in
-    supply-by-category) shift; set -- v20 1 "$@" ;;
-    sales-by-weekday) shift; set -- v20 2 "$@" ;;
-    revenue-by-supplier) shift; set -- v22 1 "$@" ;;
-    spending-by-season) shift; set -- v22 2 "$@" ;;
+    supply-by-category) shift; set -- goods 1 "$@" ;;
+    sales-by-weekday) shift; set -- goods 2 "$@" ;;
+    revenue-by-supplier) shift; set -- customers 1 "$@" ;;
+    spending-by-season) shift; set -- customers 2 "$@" ;;
 esac
 check_cmd ./h "$@"
 
@@ -544,12 +546,12 @@ case "$1" in
         exit $?
         ;;
     counts) run helper/counts.sql ;;
-    v20|v22)
+    goods|customers)
         need_task "$2"
         run "tasks/$1_task$2.sql" "$3" "$4" "$5"
         ;;
     all)
-        for t in v20_task1 v20_task2 v22_task1 v22_task2; do
+        for t in goods_task1 goods_task2 customers_task1 customers_task2; do
             run "tasks/$t.sql"
         done
         ;;
@@ -589,18 +591,18 @@ case "$1" in
         check_cmd "./h srv" "${@:2}"
         case "$2" in
             ""|check) run lan_server/check_server.sql ;;
-            v20|v22)
+            goods|customers)
                 need_task "$3"
                 run "tasks/$2_task$3.sql" "$4" "$5" "$6"
                 ;;
             all)
                 run lan_server/check_server.sql
-                for t in v20_task1 v20_task2 v22_task1 v22_task2; do
+                for t in goods_task1 goods_task2 customers_task1 customers_task2; do
                     run "tasks/$t.sql"
                 done
                 ;;
             psql) psql ;;
-            *) echo "ОШИБКА: ./h srv [check|all|psql|v20 N|v22 N [параметры]]"; exit 1 ;;
+            *) echo "ОШИБКА: ./h srv [check|all|psql|goods N|customers N [параметры]]"; exit 1 ;;
         esac
         ;;
 
@@ -610,18 +612,18 @@ case "$1" in
             gen)      run big_db_indexes/add_data.sql "$3" ;;
             restore)  run big_db_indexes/restore_sales.sql ;;
             tbs)      run big_db_indexes/tablespace.sql "$3" ;;
-            time)     need_variant "$3"; run big_db_indexes/time_current.sql "$3" "$4" ;;
-            timing)   need_variant "$3"; run big_db_indexes/time_timing.sql "$3" "$4" ;;
-            idx)      need_variant "$3"; run big_db_indexes/idx_names.sql "$3" ;;
-            idx1)     need_variant "$3"; run big_db_indexes/idx_1.sql "$3" "$4" ;;
-            idx0)     need_variant "$3"; run big_db_indexes/idx_0.sql "$3" ;;
-            pk1)      need_variant "$3"; run big_db_indexes/create_ref0.sql "$3" ;;
-            pk0)      need_variant "$3"; run big_db_indexes/create_ref1.sql "$3" ;;
-            copy)     need_variant "$3"; run big_db_indexes/copy_ref.sql "$3" ;;
-            explain)  need_variant "$3"; run big_db_indexes/explain.sql "$3" "$4" ;;
-            measure)  need_variant "$3"; run big_db_indexes/measure.sql "$3" "$4"
-                      cat "results/indexes_v$3_results.txt" ;;
-            results)  need_variant "$3"; cat "results/indexes_v$3_results.txt" ;;
+            time)     need_profile "$3" products stores; run big_db_indexes/time_current.sql "$3" "$4" ;;
+            timing)   need_profile "$3" products stores; run big_db_indexes/time_timing.sql "$3" "$4" ;;
+            idx)      need_profile "$3" products stores; run big_db_indexes/idx_names.sql "$3" ;;
+            idx1)     need_profile "$3" products stores; run big_db_indexes/idx_1.sql "$3" "$4" ;;
+            idx0)     need_profile "$3" products stores; run big_db_indexes/idx_0.sql "$3" ;;
+            pk1)      need_profile "$3" products stores; run big_db_indexes/create_ref0.sql "$3" ;;
+            pk0)      need_profile "$3" products stores; run big_db_indexes/create_ref1.sql "$3" ;;
+            copy)     need_profile "$3" products stores; run big_db_indexes/copy_ref.sql "$3" ;;
+            explain)  need_profile "$3" products stores; run big_db_indexes/explain.sql "$3" "$4" ;;
+            measure)  need_profile "$3" products stores; run big_db_indexes/measure.sql "$3" "$4"
+                      cat "results/indexes_$3_results.txt" ;;
+            results)  need_profile "$3" products stores; cat "results/indexes_$3_results.txt" ;;
             def)      shift 2; indexes_def "$@" ;;
             *) echo "ОШИБКА: ./h indexes gen|restore|tbs|time|timing|idx|idx1|idx0|pk1|pk0|copy|explain|measure|results|def"; exit 1 ;;
         esac
@@ -638,23 +640,23 @@ case "$1" in
     backup)
         case "$2" in
             all)
-                v=${3:-20}; need_variant "$v"
+                v=${3:-single}; need_profile "$v" single multipart
                 [ -n "$4" ] && export BACKUP_WORK="$(cygpath -w "$4")"
-                bat backup/run_all.bat "$v" 2>&1 | perl helper/fixenc.pl | tee "results/backup_v${v}_protocol.txt"
+                bat backup/run_all.bat "$v" 2>&1 | perl helper/fixenc.pl | tee "results/backup_${v}_protocol.txt"
                 ;;
             base)
                 [ -n "$3" ] && export BACKUP_BASE="$3"
                 bat backup/create_base.bat 2>&1 | perl helper/fixenc.pl
                 ;;
             tasks)
-                if [ -z "$3" ]; then echo "Использование: ./h backup tasks N [база] [20|22]"; exit 1; fi
-                # необязательные параметры в любом порядке: 20|22 - сценарий, иначе - база
+                if [ -z "$3" ]; then echo "Использование: ./h backup tasks N [база] [single|multipart]"; exit 1; fi
+                # необязательные параметры в любом порядке: single|multipart - сценарий, иначе - база
                 db=""
                 for a in "$4" "$5"; do
                     case "$a" in
                         '') ;;
-                        20|22) export BACKUP_VARIANT="$a" ;;
-                        *) if [ -n "$db" ]; then echo "ОШИБКА: две базы ($db, $a) - укажите базу и сценарий 20|22"; exit 1; fi
+                        single|multipart) export BACKUP_VARIANT="$a" ;;
+                        *) if [ -n "$db" ]; then echo "ОШИБКА: две базы ($db, $a) - укажите базу и сценарий single|multipart"; exit 1; fi
                            db="$a" ;;
                     esac
                 done
@@ -684,11 +686,11 @@ case "$1" in
                 ;;
             # проверка восстановления: восстановление базы из архива сценария, затем задача с параметрами
             def)
-                need_variant "$3"
+                need_profile "$3" single multipart
                 BACKUP_DEF_NOTASK=1 bat backup/def_restore.bat "$3" 2>&1 | perl helper/fixenc.pl
                 [ "${PIPESTATUS[0]}" = 0 ] || exit 1
-                t=1; [ "$3" = 22 ] && t=2
-                PGDATABASE=${BACKUP_BASE:-base} run "tasks/v$3_task$t.sql" "$4" "$5" "$6"
+                task=goods_task1; [ "$3" = multipart ] && task=customers_task2
+                PGDATABASE=${BACKUP_BASE:-base} run "tasks/$task.sql" "$4" "$5" "$6"
                 ;;
             *) echo "ОШИБКА: ./h backup all|base|tasks|dump1|dump2|dump3|dumpn|drop|restore|def"; exit 1 ;;
         esac
@@ -714,32 +716,32 @@ case "$1" in
             createdb) bat migration/s_TCP.bat 'migration\COPY\create_DB' ;;
             copy)     bat migration/COPY/copy_to_MS_SQL.bat 2>&1 | perl helper/fixenc.pl ;;
             disp)     bat migration/COPY/disp.bat ;;
-            v20|v22)
+            goods|customers)
                 need_task "$3"
                 bat migration/s.bat "migration\\tasks\\$2_task$3.sql" "$4" "$5" "$6"
                 ;;
             console)  bat migration/s0.bat ;;
             def)
                 case "$3" in
-                    20|22) file=def_z_all ;;
+                    categories|customers) file=def_z_all ;;
                     drop) file=def_z1_drop ;;
                     dump) file=def_z2_dump ;;
                     create) file=def_z3_create ;;
                     count) file=def_z3_count ;;
                     rollback)
-                        need_variant "$4"
+                        need_profile "$4" categories customers
                         bat migration/def/def_snapshot.bat rollback "$4" 2>&1 | perl helper/fixenc.pl
                         exit "${PIPESTATUS[0]}"
                         ;;
                     restore) file=def_restore ;;
-                    *) echo "ОШИБКА: ./h migration def 20|22|drop|dump|create|count|restore|rollback"; exit 1 ;;
+                    *) echo "ОШИБКА: ./h migration def categories|customers|drop|dump|create|count|restore|rollback"; exit 1 ;;
                 esac
-                variant=${4:-20}
-                [[ "$3" == 20 || "$3" == 22 ]] && variant=$3
+                variant=${4:-categories}
+                [[ "$3" == categories || "$3" == customers ]] && variant=$3
                 bat "migration/def/$file.bat" "$variant" 2>&1 | perl helper/fixenc.pl
                 exit "${PIPESTATUS[0]}"
                 ;;
-            *) echo "ОШИБКА: ./h migration setup|sel2|createdb|copy|disp|v20|v22|console|def"; exit 1 ;;
+            *) echo "ОШИБКА: ./h migration setup|sel2|createdb|copy|disp|goods|customers|console|def"; exit 1 ;;
         esac
         ;;
 
@@ -754,7 +756,7 @@ case "$1" in
             1)      bat sql_server_reports/s.bat 'sql_server_reports\calculate1.sql' "$3" "$4" "$5" "$6" "$7" ;;
             2)      bat sql_server_reports/s.bat 'sql_server_reports\calculate2.sql' "$3" "$4" "$5" "$6" ;;
             def)
-                need_variant "$3"
+                need_profile "$3" boundary invalid
                 bat sql_server_reports/def_bonus.bat "$3" 2>&1 | perl helper/fixenc.pl
                 exit "${PIPESTATUS[0]}"
                 ;;

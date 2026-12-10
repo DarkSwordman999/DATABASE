@@ -17,8 +17,8 @@
 
 ```powershell
 ./help sales lan                                       # настроить сервер для сети (от администратора)
-./help sales client 192.168.0.102 tasks/v20_task1.sql 01.01.2021 31.12.2022 мебель
-./help sales client postgres@192.168.0.102:5432 tasks/v22_task1.sql 01.07.2019 30.06.2023 "ООО Турман"
+./help sales client 192.168.0.102 tasks/goods_task1.sql 01.01.2021 31.12.2022 мебель
+./help sales client postgres@192.168.0.102:5432 tasks/customers_task1.sql 01.07.2019 30.06.2023 "ООО Турман"
 ```
 
 ### Защита SALES в сети PMII
@@ -28,8 +28,8 @@
 ```powershell
 ./help srv check                                     # подключение и число строк в таблицах
 ./help srv all                                       # проверка и все 4 задания
-./help srv v20 1                                     # задание сценария на сервере
-./help srv stud@192.168.1.50:5432 v22 2 2018 2022 зима
+./help srv goods 1                                     # задание сценария на сервере
+./help srv stud@192.168.1.50:5432 customers 2 2018 2022 зима
 ./help srv 192.168.1.60 check                        # другой адрес: [пользователь@]хост[:порт]
 ```
 

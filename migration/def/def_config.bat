@@ -1,9 +1,9 @@
 @echo off
 chcp 65001 >nul
 set "DEF_TABLE=КАТЕГОРИЯ"
-if "%~1"=="22" set "DEF_TABLE=КЛИЕНТ"
-if not "%~1"=="" if not "%~1"=="20" if not "%~1"=="22" (
-    echo ОШИБКА: укажите сценарий 20 или 22.
+if "%~1"=="customers" set "DEF_TABLE=КЛИЕНТ"
+if not "%~1"=="" if not "%~1"=="categories" if not "%~1"=="customers" (
+    echo ОШИБКА: укажите сценарий categories или customers.
     exit /b 1
 )
 set "DEF_WORK=%~dp0work"

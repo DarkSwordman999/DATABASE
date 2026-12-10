@@ -1,7 +1,7 @@
 -- «Индексы и замеры», этап 2б: время выполнения запроса (*) командой \timing on, arg2 повторов (по умолчанию 5)
 -- (аналог time05b). Время выводится psql после каждого запроса.
--- Запуск: ./help indexes timing 20|22 [замеров]   s.bat big_db_indexes\time_timing.sql 20 [замеров]
--- Пример: ./help indexes timing 20 5     ./help indexes timing 22 10
+-- Запуск: ./help indexes timing products|stores [замеров]   s.bat big_db_indexes\time_timing.sql products [замеров]
+-- Пример: ./help indexes timing products 5     ./help indexes timing stores 10
 \set ON_ERROR_STOP on
 \set QUIET on
 \ir config.sql

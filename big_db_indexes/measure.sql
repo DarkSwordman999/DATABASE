@@ -5,16 +5,16 @@
 --   индекс справочника по ключу (PRIMARY KEY): btree | нет
 --   запрос без условия WHERE и с условием WHERE на поле справочника
 -- Для каждого сочетания - 1 прогревочный и arg2 (по умолчанию 3) учитываемых прогонов.
--- Протокол выводится в консоль и в results/indexes_vNN_results.txt.
+-- Протокол выводится в консоль и в results/indexes_products_results.txt или indexes_stores_results.txt.
 -- После замеров восстанавливается исходное состояние: индекса в ПРОДАЖА нет, PRIMARY KEY есть.
--- Запуск: ./help indexes measure 20|22 [прогонов]      s.bat big_db_indexes\measure.sql 20 3
--- Пример: ./help indexes measure 22 3
+-- Запуск: ./help indexes measure products|stores [прогонов]      s.bat big_db_indexes\measure.sql products 3
+-- Пример: ./help indexes measure stores 3
 \set ON_ERROR_STOP on
 \set QUIET on
 \ir config.sql
 \if :{?arg2} \else \set arg2 '' \endif
 SELECT CASE WHEN :'arg2' ~ '^[1-9][0-9]*$' THEN :'arg2' ELSE '3' END AS runs \gset
-\set outfile results/indexes_v :variant _results.txt
+\set outfile results/indexes_ :variant _results.txt
 
 -- стоимость (Total Cost) и время выполнения (Execution Time) запроса q
 CREATE OR REPLACE FUNCTION pg_temp.indexes_explain(q text, OUT cost numeric, OUT ms numeric) AS $$

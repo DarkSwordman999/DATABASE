@@ -1,6 +1,6 @@
 -- Индексы таблиц запроса сценария
--- Запуск: ./help indexes def 20|22 idx
--- Пример: ./help indexes def 22 idx
+-- Запуск: ./help indexes def suppliers|category idx
+-- Пример: ./help indexes def category idx
 \set QUIET on
 \ir def_config.sql
 \set QUIET off

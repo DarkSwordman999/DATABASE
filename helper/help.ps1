@@ -160,9 +160,9 @@ function Set-Addr([string]$prefix, [string]$addr) {
     Set-Item "env:$($prefix)HOST" $addr
 }
 
-function Need-Variant([string]$v) {
-    if ($v -ne '20' -and $v -ne '22') {
-        Say 'ОШИБКА: Укажите сценарий 20 или 22'
+function Need-Profile([string]$v, [string[]]$Allowed) {
+    if ($v -cnotin $Allowed) {
+        Say ("ОШИБКА: допустимые профили: " + ($Allowed -join ', '))
         exit 1
     }
 }
@@ -178,7 +178,7 @@ function Need-Task([string]$t) {
 # Param-Error тип значение - текст ошибки формата (пусто - значение подходит); типы - helper/args.txt
 function Param-Error([string]$type, [string]$v) {
     $d = [datetime]::MinValue
-    if ($type -eq 'variant') { if ($v -cnotin '20', '22') { return 'нужен сценарий 20 или 22' } }
+    if ($type -eq 'profile' -and $v -cnotmatch '^(products|stores|suppliers|category|single|multipart|categories|customers|boundary|invalid)$') { return 'неизвестный профиль' }
     elseif ($type -eq 'int') { if ($v -cnotmatch '^[1-9][0-9]*$') { return 'нужно целое число больше 0' } }
     elseif ($type -eq 'n')   { if ($v -cnotmatch '^[0-9]+$') { return 'нужно целое число (0 и больше)' } }
     elseif ($type.EndsWith('#')) { if ($v -cnotmatch '^[0-9]+$') { return 'нужен код - целое число' } }
@@ -385,10 +385,10 @@ function Show-Menu([switch]$NoExample) {
 }
 
 $SalesReports = @{
-    'supply-by-category' = @('v20', '1')
-    'sales-by-weekday' = @('v20', '2')
-    'revenue-by-supplier' = @('v22', '1')
-    'spending-by-season' = @('v22', '2')
+    'supply-by-category' = @('goods', '1')
+    'sales-by-weekday' = @('goods', '2')
+    'revenue-by-supplier' = @('customers', '1')
+    'spending-by-season' = @('customers', '2')
 }
 $Argv = @($args)
 if ($Argv.Count -and $SalesReports.ContainsKey([string]$Argv[0])) {
@@ -403,24 +403,24 @@ $Help.sales = @'
 ================== SALES: БАЗА И ЗАДАНИЯ ==================
   ./help db              - загрузить SALES в пустую базу  [DATA/bootstrap.sql]
   ./help counts          - количество строк в таблицах  [helper/counts.sql]
-  ./help supply-by-category [дата1 дата2 [категория]]  - объём поставок по категории и кварталу  [tasks/v20_task1.sql]
+  ./help supply-by-category [дата1 дата2 [категория]]  - объём поставок по категории и кварталу  [tasks/goods_task1.sql]
                                          пример: ./help supply-by-category 01.01.2021 31.12.2022 мебель
-  ./help sales-by-weekday [год1 год2 [день недели]]  - продажи (шт) по дню недели и району  [tasks/v20_task2.sql]
+  ./help sales-by-weekday [год1 год2 [день недели]]  - продажи (шт) по дню недели и району  [tasks/goods_task2.sql]
                                          пример: ./help sales-by-weekday 2019 2023 пн
-  ./help revenue-by-supplier [дата1 дата2 [поставщик]]  - выручка по поставщику и декаде  [tasks/v22_task1.sql]
+  ./help revenue-by-supplier [дата1 дата2 [поставщик]]  - выручка по поставщику и декаде  [tasks/customers_task1.sql]
                                          пример: ./help revenue-by-supplier 01.07.2019 30.06.2023 "ООО Турман"
-  ./help spending-by-season [год1 год2 [время года]]   - затраты клиентов по сезону и полу  [tasks/v22_task2.sql]
+  ./help spending-by-season [год1 год2 [время года]]   - затраты клиентов по сезону и полу  [tasks/customers_task2.sql]
                                          пример: ./help spending-by-season 2018 2022 зима
   ./help all             - все 4 задания с параметрами по умолчанию  [tasks/*.sql]
   ./help sales lan         - настроить pg_hba.conf и брандмауэр для сети (от администратора)  [lan_server/setup_lan.ps1]
   ./help sales client [адрес] сценарий [a1 a2 a3] - сценарий через s_lan.bat на сервере в сети (по умолч. postgres@192.168.0.102:5432)  [lan_server/s_lan.bat]
-                                         пример: ./help sales client 192.168.0.102 tasks/v20_task1.sql 01.01.2021 31.12.2022 мебель
-                                                 ./help sales client postgres@192.168.0.102:5432 tasks/v22_task1.sql 01.07.2019 30.06.2023 "ООО Турман"
+                                         пример: ./help sales client 192.168.0.102 tasks/goods_task1.sql 01.01.2021 31.12.2022 мебель
+                                                 ./help sales client postgres@192.168.0.102:5432 tasks/customers_task1.sql 01.07.2019 30.06.2023 "ООО Турман"
   ./help srv [адрес] [check]   - сервер в сети PMII (по умолч. stud@192.168.1.50:5432): подключение и таблицы  [lan_server/check_server.sql]
                                          пример: ./help srv 192.168.1.50 check
-  ./help srv [адрес] v20|v22 1|2 [параметры] - задание сценария на сервере в сети  [tasks/vNN_taskN.sql]
-                                         пример: ./help srv 192.168.1.50 v20 1 01.01.2021 31.12.2022 мебель
-                                                 ./help srv stud@192.168.1.50:5432 v22 2 2018 2022 зима
+  ./help srv [адрес] goods|customers 1|2 [параметры] - задание сценария на сервере в сети  [tasks/{goods,customers}_taskN.sql]
+                                         пример: ./help srv 192.168.1.50 goods 1 01.01.2021 31.12.2022 мебель
+                                                 ./help srv stud@192.168.1.50:5432 customers 2 2018 2022 зима
   ./help srv [адрес] all       - проверка и все 4 задания на сервере; ./help srv [адрес] psql - консоль
   (адрес - [пользователь@]хост[:порт]; пароль - $env:SRV_PASS или pgpass.conf)
 '@
@@ -431,48 +431,48 @@ $Help.indexes = @'
   ./help indexes restore           - вернуть 1000 записей ПРОДАЖА из исходного набора SALES  [big_db_indexes/restore_sales.sql]
   ./help indexes tbs [каталог]     - вынести ПРОДАЖА в табличное пространство (D:/PG_TBS)  [big_db_indexes/tablespace.sql]
                                          пример: ./help indexes tbs D:/PG_TBS
-  ./help indexes time 20|22 [замеров]   - время запроса (*) по CURRENT_TIME (по умолч. 5 замеров)  [big_db_indexes/time_current.sql, запрос big_db_indexes/vNN_query.sql]
-                                         пример: ./help indexes time 20 5      ./help indexes time 22 10
-  ./help indexes timing 20|22 [замеров] - время запроса (*) по \timing on (по умолч. 5 замеров)  [big_db_indexes/time_timing.sql, запрос big_db_indexes/vNN_query.sql]
-                                         пример: ./help indexes timing 20 5    ./help indexes timing 22 10
-  ./help indexes idx 20|22         - индексы ПРОДАЖА и таблицы-справочника  [big_db_indexes/idx_names.sql]
-                                         пример: ./help indexes idx 20      ./help indexes idx 22
-  ./help indexes idx1 20|22 [btree|hash] - создать индекс ПРОДАЖА по полю-ссылке (по умолч. btree)  [big_db_indexes/idx_1.sql]
-                                         пример: ./help indexes idx1 20 btree      ./help indexes idx1 22 hash
-  ./help indexes idx0 20|22        - удалить индекс ПРОДАЖА по полю-ссылке  [big_db_indexes/idx_0.sql]
-                                         пример: ./help indexes idx0 20      ./help indexes idx0 22
-  ./help indexes pk1 20|22         - справочник с PRIMARY KEY  [big_db_indexes/create_ref0.sql]
-                                         пример: ./help indexes pk1 20      ./help indexes pk1 22
-  ./help indexes pk0 20|22         - справочник без PRIMARY KEY  [big_db_indexes/create_ref1.sql]
-                                         пример: ./help indexes pk0 20      ./help indexes pk0 22
-  ./help indexes copy 20|22        - перезагрузить справочник из DATA/SOURCE  [big_db_indexes/copy_ref.sql]
-                                         пример: ./help indexes copy 20      ./help indexes copy 22
-  ./help indexes explain 20|22 [1] - EXPLAIN / EXPLAIN ANALYZE (1 - с WHERE)  [big_db_indexes/explain.sql, запрос big_db_indexes/vNN_config.sql]
-                                         пример: ./help indexes explain 20 1      ./help indexes explain 22
-  ./help indexes measure 20|22 [прогонов] - протокол замеров (по умолч. 3 прогона) -> results/indexes_vNN_results.txt  [big_db_indexes/measure.sql, запросы big_db_indexes/vNN_config.sql]
-                                         пример: ./help indexes measure 20 3      ./help indexes measure 22 5
-  ./help indexes results 20|22     - показать протокол замеров  [results/indexes_vNN_results.txt]
-                                         пример: ./help indexes results 20      ./help indexes results 22
-  (запрос (*) и настройки сценария: big_db_indexes/vNN_query.sql, big_db_indexes/vNN_config.sql, big_db_indexes/config.sql)
+  ./help indexes time products|stores [замеров]   - время запроса (*) по CURRENT_TIME (по умолч. 5 замеров)  [big_db_indexes/time_current.sql, запрос big_db_indexes/{products,stores}_query.sql]
+                                         пример: ./help indexes time products 5      ./help indexes time stores 10
+  ./help indexes timing products|stores [замеров] - время запроса (*) по \timing on (по умолч. 5 замеров)  [big_db_indexes/time_timing.sql, запрос big_db_indexes/{products,stores}_query.sql]
+                                         пример: ./help indexes timing products 5    ./help indexes timing stores 10
+  ./help indexes idx products|stores         - индексы ПРОДАЖА и таблицы-справочника  [big_db_indexes/idx_names.sql]
+                                         пример: ./help indexes idx products      ./help indexes idx stores
+  ./help indexes idx1 products|stores [btree|hash] - создать индекс ПРОДАЖА по полю-ссылке (по умолч. btree)  [big_db_indexes/idx_1.sql]
+                                         пример: ./help indexes idx1 products btree      ./help indexes idx1 stores hash
+  ./help indexes idx0 products|stores        - удалить индекс ПРОДАЖА по полю-ссылке  [big_db_indexes/idx_0.sql]
+                                         пример: ./help indexes idx0 products      ./help indexes idx0 stores
+  ./help indexes pk1 products|stores         - справочник с PRIMARY KEY  [big_db_indexes/create_ref0.sql]
+                                         пример: ./help indexes pk1 products      ./help indexes pk1 stores
+  ./help indexes pk0 products|stores         - справочник без PRIMARY KEY  [big_db_indexes/create_ref1.sql]
+                                         пример: ./help indexes pk0 products      ./help indexes pk0 stores
+  ./help indexes copy products|stores        - перезагрузить справочник из DATA/SOURCE  [big_db_indexes/copy_ref.sql]
+                                         пример: ./help indexes copy products      ./help indexes copy stores
+  ./help indexes explain products|stores [1] - EXPLAIN / EXPLAIN ANALYZE (1 - с WHERE)  [big_db_indexes/explain.sql, запрос big_db_indexes/{products,stores}_config.sql]
+                                         пример: ./help indexes explain products 1      ./help indexes explain stores
+  ./help indexes measure products|stores [прогонов] - протокол замеров (по умолч. 3 прогона) -> results/indexes_{products,stores}_results.txt  [big_db_indexes/measure.sql, запросы big_db_indexes/{products,stores}_config.sql]
+                                         пример: ./help indexes measure products 3      ./help indexes measure stores 5
+  ./help indexes results products|stores     - показать протокол замеров  [results/indexes_{products,stores}_results.txt]
+                                         пример: ./help indexes results products      ./help indexes results stores
+  (запрос (*) и настройки сценария: big_db_indexes/{products,stores}_query.sql, big_db_indexes/{products,stores}_config.sql, big_db_indexes/config.sql)
   --- сравнение планов запросов: индексы и время запроса сценария (big_db_indexes/def_*.sql) ---
-  ./help indexes def 20 [all] ["поставщик1" "поставщик2"] - в.20: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]
-                                         пример: ./help indexes def 20 all "ООО Турман" "ЧП Загорье"
-  ./help indexes def 22 [all] [категория]  - в.22: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]
-                                         пример: ./help indexes def 22 all мебель
-  ./help indexes def 20|22 1 [параметры] - 1) запрос сценария и результат  [big_db_indexes/def_z1_query.sql, запрос big_db_indexes/def_vNN_query.sql]
-                                         пример: ./help indexes def 20 1 "ООО Турман" "ЧП Загорье"      ./help indexes def 22 1 мебель
-  ./help indexes def 20|22 2 [параметры] - 2) в.20 без индексов (показ: индексов 0, в плане не используются), в.22 с индексом ПРОДАЖА(товар) btree: 5 замеров в мс, минимум, EXPLAIN ANALYZE  [big_db_indexes/def_z2_noidx.sql, запрос big_db_indexes/def_vNN_query.sql]
-                                         пример: ./help indexes def 20 2 "ООО Турман" "ЧП Загорье"      ./help indexes def 22 2 мебель
-  ./help indexes def 20|22 3 [параметры] - 3) индексы сценария, 5 замеров в мс, минимум, EXPLAIN ANALYZE, использование индексов в плане  [big_db_indexes/def_z3_idx.sql, запрос big_db_indexes/def_vNN_query.sql]
-                                         пример: ./help indexes def 20 3 "ООО Турман" "ЧП Загорье"      ./help indexes def 22 3 мебель
-  ./help indexes def 20|22 idx         - индексы таблиц запроса сценария  [big_db_indexes/def_show_idx.sql]
-                                         пример: ./help indexes def 20 idx      ./help indexes def 22 idx
-  ./help indexes def 20|22 idx_drop    - удалить индексы задания 3 своего сценария (def20_* / def22_*), остальные и PRIMARY KEY не трогаются  [big_db_indexes/def_idx_drop.sql]
-                                         пример: ./help indexes def 20 idx_drop      ./help indexes def 22 idx_drop
-  ./help indexes def 20|22 idx_add     - создать индексы задания 3 своего сценария (def20_* / def22_*) без замеров  [big_db_indexes/def_idx_add.sql]
-                                         пример: ./help indexes def 20 idx_add      ./help indexes def 22 idx_add
+  ./help indexes def suppliers [all] ["поставщик1" "поставщик2"] - suppliers: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_{suppliers,category}_query.sql]
+                                         пример: ./help indexes def suppliers all "ООО Турман" "ЧП Загорье"
+  ./help indexes def category [all] [категория]  - category: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_{suppliers,category}_query.sql]
+                                         пример: ./help indexes def category all мебель
+  ./help indexes def suppliers|category 1 [параметры] - 1) запрос сценария и результат  [big_db_indexes/def_z1_query.sql, запрос big_db_indexes/def_{suppliers,category}_query.sql]
+                                         пример: ./help indexes def suppliers 1 "ООО Турман" "ЧП Загорье"      ./help indexes def category 1 мебель
+  ./help indexes def suppliers|category 2 [параметры] - 2) suppliers без индексов (показ: индексов 0, в плане не используются), category с индексом ПРОДАЖА(товар) btree: 5 замеров в мс, минимум, EXPLAIN ANALYZE  [big_db_indexes/def_z2_noidx.sql, запрос big_db_indexes/def_{suppliers,category}_query.sql]
+                                         пример: ./help indexes def suppliers 2 "ООО Турман" "ЧП Загорье"      ./help indexes def category 2 мебель
+  ./help indexes def suppliers|category 3 [параметры] - 3) индексы сценария, 5 замеров в мс, минимум, EXPLAIN ANALYZE, использование индексов в плане  [big_db_indexes/def_z3_idx.sql, запрос big_db_indexes/def_{suppliers,category}_query.sql]
+                                         пример: ./help indexes def suppliers 3 "ООО Турман" "ЧП Загорье"      ./help indexes def category 3 мебель
+  ./help indexes def suppliers|category idx         - индексы таблиц запроса сценария  [big_db_indexes/def_show_idx.sql]
+                                         пример: ./help indexes def suppliers idx      ./help indexes def category idx
+  ./help indexes def suppliers|category idx_drop    - удалить индексы задания 3 своего сценария (defsuppliers_* / defcategory_*), остальные и PRIMARY KEY не трогаются  [big_db_indexes/def_idx_drop.sql]
+                                         пример: ./help indexes def suppliers idx_drop      ./help indexes def category idx_drop
+  ./help indexes def suppliers|category idx_add     - создать индексы задания 3 своего сценария (defsuppliers_* / defcategory_*) без замеров  [big_db_indexes/def_idx_add.sql]
+                                         пример: ./help indexes def suppliers idx_add      ./help indexes def category idx_add
   ./help indexes def restore           - удалить индексы защиты, вернуть PRIMARY KEY  [big_db_indexes/def_restore.sql]
-  (нужна объёмная ПРОДАЖА: ./help indexes gen; в.20 по умолч. "ООО Турман" "ЧП Загорье", в.22 - мебель)
+  (нужна объёмная ПРОДАЖА: ./help indexes gen; products по умолч. "ООО Турман" "ЧП Загорье", stores - мебель)
   (параметры проверяются до запуска: поставщики - из ПОСТАВЩИК и разные, категория - из КАТЕГОРИЯ; при ошибке - список допустимых)
 '@
 $Help.catalog = @'
@@ -481,12 +481,12 @@ $Help.catalog = @'
 '@
 $Help.backup = @'
 ================== Резервное копирование: РЕЗЕРВНОЕ КОПИРОВАНИЕ ==================
-  ./help backup all [20|22 [каталог]] - пп. 1-10 целиком -> results/backup_vNN_protocol.txt  [backup/run_all.bat]
-                                         пример: ./help backup all 20      ./help backup all 22 D:/BACKUP_WORK
+  ./help backup all [single|multipart [каталог]] - пп. 1-10 целиком -> results/backup_{single,multipart}_protocol.txt  [backup/run_all.bat]
+                                         пример: ./help backup all single      ./help backup all multipart D:/BACKUP_WORK
   ./help backup base [база]       - создать базу (по умолч. base) из данных SALES  [backup/create_base.bat]
                                          пример: ./help backup base base
-  ./help backup tasks N [база] [20|22] - контрольные задачи сценария -> taskN-01..03  [backup/tasks.bat]
-                                         пример: ./help backup tasks 0 base 20      ./help backup tasks 0 base 22
+  ./help backup tasks N [база] [single|multipart] - контрольные задачи сценария -> taskN-01..03  [backup/tasks.bat]
+                                         пример: ./help backup tasks 0 base single      ./help backup tasks 0 base multipart
   ./help backup dump1|dump2 [база] - pg_dump в файл / rar  [backup/dump-1.bat, dump-2.bat]
                                          пример: ./help backup dump1 base      ./help backup dump2 base
   ./help backup dump3 [том [база]] - pg_dump в многотомный rar (размер тома, по умолч. 8k)  [backup/dump-3.bat]
@@ -498,10 +498,10 @@ $Help.backup = @'
                                          пример: ./help backup drop      ./help backup drop base
   ./help backup restore N [база] - восстановить базу из N-томного rar-архива (N - любое): N=1 - base_rar.rar, N>=2 - base_rarM.part1..N.rar; нет архива из N томов - имеющийся перепаковывается  [backup/restore.bat]
                                          пример: ./help backup restore 1      ./help backup restore 3      ./help backup restore 7
-  ./help backup def 20 [дата1 дата2 [категория]] - в.20: DROP base, восстановление из однотомного base_rar.rar, задача 1  [backup/def_restore.bat, tasks/v20_task1.sql]
-                                         пример: ./help backup def 20      ./help backup def 20 21.08.2020 20.08.2023 мебель
-  ./help backup def 22 [год1 год2 [время года]] - в.22: DROP base, восстановление из многотомного base_rarM.part*.rar, задача 2  [backup/def_restore.bat, tasks/v22_task2.sql]
-                                         пример: ./help backup def 22      ./help backup def 22 2018 2022 зима
+  ./help backup def single [дата1 дата2 [категория]] - single: DROP base, восстановление из однотомного base_rar.rar, задача 1  [backup/def_restore.bat, tasks/goods_task1.sql]
+                                         пример: ./help backup def single      ./help backup def single 21.08.2020 20.08.2023 мебель
+  ./help backup def multipart [год1 год2 [время года]] - multipart: DROP base, восстановление из многотомного base_rarM.part*.rar, задача 2  [backup/def_restore.bat, tasks/customers_task2.sql]
+                                         пример: ./help backup def multipart      ./help backup def multipart 2018 2022 зима
   (каталог копий по умолч. backup/work; база по умолч. base, настройки - backup/config.bat)
 '@
 $Help.sku = @'
@@ -515,16 +515,16 @@ $Help.migration = @'
   ./help migration createdb          - создать базу SALES в MS SQL Server  [migration/COPY/create_DB]
   ./help migration copy              - скопировать все таблицы sales из PostgreSQL  [migration/COPY/copy_to_MS_SQL.bat]
   ./help migration disp              - проверить скопированные таблицы  [migration/COPY/disp.bat]
-  ./help migration v20|v22 1|2 [параметры] - задания сценария в MS SQL Server (параметры - как ./help v20|v22)  [migration/tasks/vNN_taskN.sql]
-                                         пример: ./help migration v20 1 21.08.2020 20.08.2023 мебель      ./help migration v20 2 2019 2023 пн
-                                                 ./help migration v22 1 01.07.2019 30.06.2023 "ООО Турман"      ./help migration v22 2 2018 2022 зима
+  ./help migration goods|customers 1|2 [параметры] - задания сценария в MS SQL Server (параметры - как ./help goods|customers)  [migration/tasks/{goods,customers}_taskN.sql]
+                                         пример: ./help migration goods 1 21.08.2020 20.08.2023 мебель      ./help migration goods 2 2019 2023 пн
+                                                 ./help migration customers 1 01.07.2019 30.06.2023 "ООО Турман"      ./help migration customers 2 2018 2022 зима
   ./help migration console           - консоль sqlcmd  [migration/s0.bat]
-  ./help migration def 20|22   - выполнить все этапы (20: КАТЕГОРИЯ, 22: КЛИЕНТ)  [migration/def/def_z_all.bat]
-  ./help migration def drop [20|22] - удалить таблицу сценария в MS SQL Server  [migration/def/def_z1_drop.bat]
-  ./help migration def dump [20|22] - выгрузить структуру и данные из PostgreSQL с актом времени  [migration/def/def_z2_dump.bat]
-  ./help migration def create [20|22] - создать и заполнить таблицу, вывести данные и число строк  [migration/def/def_z3_create.bat]
-  ./help migration def count [20|22] - показать число строк в PostgreSQL и MS SQL Server  [migration/def/def_z3_count.bat]
-  ./help migration def rollback 20|22 - восстановить SALES из копии перед удалением  [migration/def/def_snapshot.bat]
+  ./help migration def categories|customers   - выполнить все этапы (categories: КАТЕГОРИЯ, customers: КЛИЕНТ)  [migration/def/def_z_all.bat]
+  ./help migration def drop [categories|customers] - удалить таблицу сценария в MS SQL Server  [migration/def/def_z1_drop.bat]
+  ./help migration def dump [categories|customers] - выгрузить структуру и данные из PostgreSQL с актом времени  [migration/def/def_z2_dump.bat]
+  ./help migration def create [categories|customers] - создать и заполнить таблицу, вывести данные и число строк  [migration/def/def_z3_create.bat]
+  ./help migration def count [categories|customers] - показать число строк в PostgreSQL и MS SQL Server  [migration/def/def_z3_count.bat]
+  ./help migration def rollback categories|customers - восстановить SALES из копии перед удалением  [migration/def/def_snapshot.bat]
   ./help migration def restore - перекопировать все таблицы из PostgreSQL в MS SQL Server  [migration/def/def_restore.bat]
 '@
 $Help.sql_reports = @'
@@ -535,7 +535,7 @@ $Help.sql_reports = @'
                                          пример: ./help sql_reports 1 01.01.2021 30.06.2021 8.5 10.5 Андрей
   ./help sql_reports 2 [D1 D2 alpha [G]] - затраты на хранение (G - товар)  [sql_server_reports/calculate2.sql]
                                          пример: ./help sql_reports 2 01.01.2021 30.06.2021 0.5 плащ
-  ./help sql_reports def 20|22         - в.20: граничные значения P и M; в.22: ошибки при отрицательных P и M  [sql_server_reports/def_bonus.bat]
+  ./help sql_reports def boundary|invalid         - boundary: граничные значения P и M; invalid: ошибки при отрицательных P и M  [sql_server_reports/def_bonus.bat]
 '@
 $Help.clients = @'
 ================== Приложения: ПРОГРАММЫ С ДАННЫМИ MS SQL SERVER ==================
@@ -609,7 +609,7 @@ if (-not $A[0] -or $A[0] -eq 'example') {
   В [] - файл, который выполняет команда; при запуске он выводится строкой ">>> Файл: ...".
   Обработчик каждой команды - helper/help.ps1 (switch, ветвь с именем команды).
   Справка по одному разделу: ./help short - список блоков, ./help short indexes - только «Индексы и замеры».
-  Параметры проверяются до запуска: число, формат (даты, годы, числа, 20|22), значения из базы
+  Параметры проверяются до запуска: число, формат (даты, годы, числа, dotnet|python), значения из базы
   (категория, поставщик, коды); при ошибке команда не выполняется [helper/args.txt, helper/menu.txt].
 '@
     if ($Ex) { Say '  Справка с примерами запуска; без примеров: ./help' }
@@ -671,12 +671,12 @@ switch ($A[0]) {
         exit $script:ExitCode
     }
     'counts' { Run 'helper/counts.sql' }
-    { $_ -in 'v20', 'v22' } {
+    { $_ -in 'goods', 'customers' } {
         Need-Task $A[1]
         Run "tasks/$($A[0])_task$($A[1]).sql" $A[2] $A[3] $A[4]
     }
     'all' {
-        foreach ($t in 'v20_task1', 'v20_task2', 'v22_task1', 'v22_task2') {
+        foreach ($t in 'goods_task1', 'goods_task2', 'customers_task1', 'customers_task2') {
             Run "tasks/$t.sql"
         }
     }
@@ -722,18 +722,18 @@ switch ($A[0]) {
         Check-Cmd './help srv' $sa
         switch ($A[1]) {
             { $_ -in '', 'check' } { Run 'lan_server/check_server.sql' }
-            { $_ -in 'v20', 'v22' } {
+            { $_ -in 'goods', 'customers' } {
                 Need-Task $A[2]
                 Run "tasks/$($A[1])_task$($A[2]).sql" $A[3] $A[4] $A[5]
             }
             'all' {
                 Run 'lan_server/check_server.sql'
-                foreach ($t in 'v20_task1', 'v20_task2', 'v22_task1', 'v22_task2') {
+                foreach ($t in 'goods_task1', 'goods_task2', 'customers_task1', 'customers_task2') {
                     Run "tasks/$t.sql"
                 }
             }
             'psql'  { & psql.exe }
-            default { Say 'ОШИБКА: ./help srv [check|all|psql|v20 N|v22 N [параметры]]'; exit 1 }
+            default { Say 'ОШИБКА: ./help srv [check|all|psql|goods N|customers N [параметры]]'; exit 1 }
         }
     }
 
@@ -744,47 +744,47 @@ switch ($A[0]) {
             'gen'     { Run 'big_db_indexes/add_data.sql' $A[2] }
             'restore' { Run 'big_db_indexes/restore_sales.sql' }
             'tbs'     { Run 'big_db_indexes/tablespace.sql' $A[2] }
-            'time'    { Need-Variant $v; Run 'big_db_indexes/time_current.sql' $v $A[3] }
-            'timing'  { Need-Variant $v; Run 'big_db_indexes/time_timing.sql' $v $A[3] }
-            'idx'     { Need-Variant $v; Run 'big_db_indexes/idx_names.sql' $v }
-            'idx1'    { Need-Variant $v; Run 'big_db_indexes/idx_1.sql' $v $A[3] }
-            'idx0'    { Need-Variant $v; Run 'big_db_indexes/idx_0.sql' $v }
-            'pk1'     { Need-Variant $v; Run 'big_db_indexes/create_ref0.sql' $v }
-            'pk0'     { Need-Variant $v; Run 'big_db_indexes/create_ref1.sql' $v }
-            'copy'    { Need-Variant $v; Run 'big_db_indexes/copy_ref.sql' $v }
-            'explain' { Need-Variant $v; Run 'big_db_indexes/explain.sql' $v $A[3] }
-            'measure' { Need-Variant $v; Run 'big_db_indexes/measure.sql' $v $A[3]
-                        Show-Text "results/indexes_v$($v)_results.txt" }
-            'results' { Need-Variant $v; Show-Text "results/indexes_v$($v)_results.txt" }
-            # сравнение планов запросов: ./help indexes def 20|22 [шаг] [параметры] (big_db_indexes/def_*.sql)
+            'time'    { Need-Profile $v @('products', 'stores'); Run 'big_db_indexes/time_current.sql' $v $A[3] }
+            'timing'  { Need-Profile $v @('products', 'stores'); Run 'big_db_indexes/time_timing.sql' $v $A[3] }
+            'idx'     { Need-Profile $v @('products', 'stores'); Run 'big_db_indexes/idx_names.sql' $v }
+            'idx1'    { Need-Profile $v @('products', 'stores'); Run 'big_db_indexes/idx_1.sql' $v $A[3] }
+            'idx0'    { Need-Profile $v @('products', 'stores'); Run 'big_db_indexes/idx_0.sql' $v }
+            'pk1'     { Need-Profile $v @('products', 'stores'); Run 'big_db_indexes/create_ref0.sql' $v }
+            'pk0'     { Need-Profile $v @('products', 'stores'); Run 'big_db_indexes/create_ref1.sql' $v }
+            'copy'    { Need-Profile $v @('products', 'stores'); Run 'big_db_indexes/copy_ref.sql' $v }
+            'explain' { Need-Profile $v @('products', 'stores'); Run 'big_db_indexes/explain.sql' $v $A[3] }
+            'measure' { Need-Profile $v @('products', 'stores'); Run 'big_db_indexes/measure.sql' $v $A[3]
+                        Show-Text "results/indexes_$($v)_results.txt" }
+            'results' { Need-Profile $v @('products', 'stores'); Show-Text "results/indexes_$($v)_results.txt" }
+            # сравнение планов запросов: ./help indexes def suppliers|category [шаг] [параметры] (big_db_indexes/def_*.sql)
             'def'     {
                 if ($A[2] -eq 'restore') {
                     if ($Argv.Count -gt 3) { Say 'ОШИБКА: у ./help indexes def restore нет параметров'; exit 1 }
                     Run 'big_db_indexes/def_restore.sql'
                 }
                 else {
-                    Need-Variant $v
+                    Need-Profile $v @('suppliers', 'category')
                     $step = if ($A[3]) { $A[3] } else { 'all' }
                     # индексы сценария (без параметров запроса)
                     $idxFile = @{ 'idx' = 'big_db_indexes/def_show_idx.sql'; 'idx_drop' = 'big_db_indexes/def_idx_drop.sql'
                                   'idx_add' = 'big_db_indexes/def_idx_add.sql' }[$step]
-                    # параметров запроса: в.20 - не больше двух поставщиков, в.22 - одна категория
-                    $max = if ($idxFile) { 4 } elseif ($v -eq '20') { 6 } else { 5 }
+                    # параметров запроса: products - не больше двух поставщиков, stores - одна категория
+                    $max = if ($idxFile) { 4 } elseif ($v -eq 'suppliers') { 6 } else { 5 }
                     if ($Argv.Count -gt $max) {
                         Say ('ОШИБКА: лишние параметры: ' + ($Argv[$max..($Argv.Count - 1)] -join ' '))
-                        Say '  ./help indexes def 20 [all|1|2|3] ["поставщик1" "поставщик2"]   ./help indexes def 22 [all|1|2|3] [категория]'
-                        Say '  ./help indexes def 20|22 idx|idx_drop|idx_add   ./help indexes def restore'
+                        Say '  ./help indexes def suppliers [all|1|2|3] ["поставщик1" "поставщик2"]   ./help indexes def category [all|1|2|3] [категория]'
+                        Say '  ./help indexes def suppliers|category idx|idx_drop|idx_add   ./help indexes def restore'
                         exit 1
                     }
                     $file = @{ 'all' = 'big_db_indexes/def_z_all.sql'; '1' = 'big_db_indexes/def_z1_query.sql'
                                '2' = 'big_db_indexes/def_z2_noidx.sql'; '3' = 'big_db_indexes/def_z3_idx.sql' }[$step]
                     if ($idxFile) { Run $idxFile $v }
                     elseif (-not $file) {
-                        Say 'ОШИБКА: ./help indexes def 20|22 [all|1|2|3|idx|idx_drop|idx_add] [параметры]  или  ./help indexes def restore'
+                        Say 'ОШИБКА: ./help indexes def suppliers|category [all|1|2|3|idx|idx_drop|idx_add] [параметры]  или  ./help indexes def restore'
                         exit 1
                     }
                     else {
-                        # поставщики (в.20) или категория (в.22) должны быть в базе - иначе задание не запускается
+                        # поставщики (products) или категория (stores) должны быть в базе - иначе задание не запускается
                         Run 'big_db_indexes/def_check_args.sql' $v $A[4] $A[5] -Stop
                         if ($script:ExitCode -ne 0) { exit 1 }
                         Run $file $v $A[4] $A[5]
@@ -807,22 +807,22 @@ switch ($A[0]) {
     'backup' {
         switch ($A[1]) {
             'all' {
-                $v = if ($A[2]) { $A[2] } else { '20' }
-                Need-Variant $v
+                $v = if ($A[2]) { $A[2] } else { 'single' }
+                Need-Profile $v @('single', 'multipart')
                 if ($A[3]) { $env:BACKUP_WORK = $A[3] -replace '/', '\' }
-                Bat 'backup/run_all.bat' @($v) 'cp1251' "results/backup_v$($v)_protocol.txt"
+                Bat 'backup/run_all.bat' @($v) 'cp1251' "results/backup_$($v)_protocol.txt"
             }
             'base'  {
                 if ($A[2]) { $env:BACKUP_BASE = $A[2] }
                 Bat 'backup/create_base.bat' @() 'cp1251'
             }
             'tasks' {
-                if (-not $A[2]) { Say 'Использование: ./help backup tasks N [база] [20|22]'; exit 1 }
-                # необязательные параметры в любом порядке: 20|22 - сценарий, иначе - база
+                if (-not $A[2]) { Say 'Использование: ./help backup tasks N [база] [single|multipart]'; exit 1 }
+                # необязательные параметры в любом порядке: single|multipart - сценарий, иначе - база
                 $db = ''
                 foreach ($p in $A[3], $A[4]) {
-                    if ($p -in '20', '22') { $env:BACKUP_VARIANT = $p }
-                    elseif ($p -and $db) { Say "ОШИБКА: две базы ($db, $p) - укажите базу и сценарий 20|22"; exit 1 }
+                    if ($p -in 'single', 'multipart') { $env:BACKUP_VARIANT = $p }
+                    elseif ($p -and $db) { Say "ОШИБКА: две базы ($db, $p) - укажите базу и сценарий single|multipart"; exit 1 }
                     elseif ($p) { $db = $p }
                 }
                 Bat 'backup/tasks.bat' @($A[2], $db)
@@ -853,15 +853,15 @@ switch ($A[0]) {
             # проверка восстановления: восстановление базы из архива сценария, затем задача с параметрами
             'def' {
                 $v = $A[2]
-                Need-Variant $v
+                Need-Profile $v @('single', 'multipart')
                 $env:BACKUP_DEF_NOTASK = '1'
                 Bat 'backup/def_restore.bat' @($v) 'cp1251'
                 $env:BACKUP_DEF_NOTASK = $null
                 if ($script:ExitCode -ne 0) { exit 1 }
-                $t = @{ '20' = '1'; '22' = '2' }[$v]
+                $task = @{ 'single' = 'goods_task1'; 'multipart' = 'customers_task2' }[$v]
                 $db = $env:PGDATABASE
                 $env:PGDATABASE = if ($env:BACKUP_BASE) { $env:BACKUP_BASE } else { 'base' }
-                Run "tasks/v$($v)_task$t.sql" $A[3] $A[4] $A[5]
+                Run "tasks/$task.sql" $A[3] $A[4] $A[5]
                 $env:PGDATABASE = $db
             }
             default { Say 'ОШИБКА: ./help backup all|base|tasks|dump1|dump2|dump3|dumpn|drop|restore|def'; exit 1 }
@@ -888,20 +888,20 @@ switch ($A[0]) {
             'createdb' { Bat 'migration/s_TCP.bat' @('migration\COPY\create_DB') }
             'copy'     { Bat 'migration/COPY/copy_to_MS_SQL.bat' @() 'cp1251' }
             'disp'     { Bat 'migration/COPY/disp.bat' }
-            { $_ -in 'v20', 'v22' } {
+            { $_ -in 'goods', 'customers' } {
                 Need-Task $A[2]
                 Bat 'migration/s.bat' @("migration\tasks\$($A[1])_task$($A[2]).sql", $A[3], $A[4], $A[5])
             }
             'console'  { & .\migration\s0.bat }
             'def' {
                 if ($A[2] -eq 'rollback') {
-                    Need-Variant $A[3]
+                    Need-Profile $A[3] @('categories', 'customers')
                     Bat 'migration/def/def_snapshot.bat' @('rollback', $A[3]) 'cp1251'
                     exit $script:ExitCode
                 }
                 $files = @{
-                    '20' = 'def_z_all'
-                    '22' = 'def_z_all'
+                    'categories' = 'def_z_all'
+                    'customers' = 'def_z_all'
                     'drop' = 'def_z1_drop'
                     'dump' = 'def_z2_dump'
                     'create' = 'def_z3_create'
@@ -909,12 +909,12 @@ switch ($A[0]) {
                     'restore' = 'def_restore'
                 }
                 $file = $files[[string]$A[2]]
-                if (!$file) { Say 'ОШИБКА: ./help migration def 20|22|drop|dump|create|count|restore|rollback'; exit 1 }
-                $variant = if ($A[2] -in '20', '22') { $A[2] } elseif ($A[3]) { $A[3] } else { '20' }
+                if (!$file) { Say 'ОШИБКА: ./help migration def categories|customers|drop|dump|create|count|restore|rollback'; exit 1 }
+                $variant = if ($A[2] -in 'categories', 'customers') { $A[2] } elseif ($A[3]) { $A[3] } else { 'categories' }
                 Bat "migration/def/$file.bat" @($variant) 'cp1251'
                 exit $script:ExitCode
             }
-            default    { Say 'ОШИБКА: ./help migration setup|sel2|createdb|copy|disp|v20|v22|console|def'; exit 1 }
+            default    { Say 'ОШИБКА: ./help migration setup|sel2|createdb|copy|disp|goods|customers|console|def'; exit 1 }
         }
     }
 
@@ -935,7 +935,7 @@ switch ($A[0]) {
             }
             '2'      { Bat 'sql_server_reports/s.bat' @('sql_server_reports\calculate2.sql', $A[2], $A[3], $A[4], $A[5]) }
             'def' {
-                Need-Variant $A[2]
+                Need-Profile $A[2] @('boundary', 'invalid')
                 Bat 'sql_server_reports/def_bonus.bat' @($A[2]) 'cp1251'
                 exit $script:ExitCode
             }

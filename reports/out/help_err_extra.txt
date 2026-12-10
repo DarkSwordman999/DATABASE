@@ -1,4 +1,4 @@
-> ./help indexes def 20 idx лишний
+> ./help indexes def goods idx лишний
 ОШИБКА: лишние параметры: лишний
-  ./help indexes def 20 [all|1|2|3] ["поставщик1" "поставщик2"]   ./help indexes def 22 [all|1|2|3] [категория]
-  ./help indexes def 20|22 idx|idx_drop|idx_add   ./help indexes def restore
+  ./help indexes def goods [all|1|2|3] ["поставщик1" "поставщик2"]   ./help indexes def customers [all|1|2|3] [категория]
+  ./help indexes def goods|customers idx|idx_drop|idx_add   ./help indexes def restore

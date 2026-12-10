@@ -1,17 +1,17 @@
--- Сравнение планов запросов: настройки сценария по первому параметру (20 или 22, по умолчанию 20)
--- arg2, arg3 - параметры запроса: в.20 - названия двух поставщиков, в.22 - категория товара
--- Пример: ./help indexes def 20 1 "ООО Турман" "ЧП Загорье"  (arg1 = 20, arg2, arg3 - поставщики)
--- Результат: variant, is_v20, p1, p2, tbls (таблицы запроса), q (текст запроса),
+-- Сравнение планов запросов: настройки сценария по первому параметру (suppliers или category, по умолчанию suppliers)
+-- arg2, arg3 - параметры запроса: suppliers - названия двух поставщиков, category - категория товара
+-- Пример: ./help indexes def suppliers 1 "ООО Турман" "ЧП Загорье"  (arg1 = suppliers, arg2, arg3 - поставщики)
+-- Результат: variant, is_primary, p1, p2, tbls (таблицы запроса), q (текст запроса),
 --            q_file (файл с текстом запроса)
 \if :{?arg1} \else \set arg1 '' \endif
 \if :{?arg2} \else \set arg2 '' \endif
 \if :{?arg3} \else \set arg3 '' \endif
-SELECT CASE WHEN :'arg1' IN ('20', '22') THEN :'arg1' ELSE '20' END AS variant \gset
-SELECT :'variant' = '20' AS is_v20 \gset
+SELECT CASE WHEN :'arg1' IN ('suppliers', 'category') THEN :'arg1' ELSE 'suppliers' END AS variant \gset
+SELECT :'variant' = 'suppliers' AS is_primary \gset
 SET client_min_messages TO warning;
 \pset footer off
-\if :is_v20
-    -- в.20: таблицы ПРОДАЖА, ТОВАР, ПОСТАВЩИК
+\if :is_primary
+    -- suppliers: таблицы ПРОДАЖА, ТОВАР, ПОСТАВЩИК
     SELECT coalesce(nullif(:'arg2', ''), 'ООО Турман') AS p1,
            coalesce(nullif(:'arg3', ''), 'ЧП Загорье') AS p2 \gset
     -- проверка параметров: оба поставщика есть в ПОСТАВЩИК и не совпадают
@@ -27,21 +27,21 @@ SET client_min_messages TO warning;
     SELECT :'err' <> '' AS bad \gset
     \if :bad
         \echo 'ОШИБКА:' :err
-        \echo 'Допустимые поставщики (пример: ./help indexes def 20 1 "ООО Турман" "ЧП Загорье"):'
+        \echo 'Допустимые поставщики (пример: ./help indexes def suppliers 1 "ООО Турман" "ЧП Загорье"):'
         SELECT название AS "поставщик" FROM ПОСТАВЩИК ORDER BY название;
         \ir ../helper/abort.sql
     \endif
     \set tbls '{ПРОДАЖА,ТОВАР,ПОСТАВЩИК}'
-    \set q_file big_db_indexes/def_v20_query.sql
-    \ir def_v20_query.sql
+    \set q_file big_db_indexes/def_suppliers_query.sql
+    \ir def_suppliers_query.sql
 \else
-    -- в.22: таблицы ПРОДАЖА, ТОВАР, КАТЕГОРИЯ
+    -- category: таблицы ПРОДАЖА, ТОВАР, КАТЕГОРИЯ
     SELECT coalesce(nullif(:'arg2', ''), 'мебель') AS p1 \gset
     \set p2 ''
     -- проверка параметра: категория есть в КАТЕГОРИЯ, второго параметра нет
     SELECT CASE
              WHEN :'arg3' <> ''
-               THEN format('для в.22 нужен один параметр - категория, лишний: «%s»', :'arg3')
+               THEN format('для category нужен один параметр - категория, лишний: «%s»', :'arg3')
              WHEN NOT EXISTS (SELECT 1 FROM КАТЕГОРИЯ WHERE наименование = :'p1')
                THEN format('категория «%s» не найдена в таблице КАТЕГОРИЯ', :'p1')
              ELSE ''
@@ -49,13 +49,13 @@ SET client_min_messages TO warning;
     SELECT :'err' <> '' AS bad \gset
     \if :bad
         \echo 'ОШИБКА:' :err
-        \echo 'Допустимые категории (пример: ./help indexes def 22 1 мебель):'
+        \echo 'Допустимые категории (пример: ./help indexes def category 1 мебель):'
         SELECT наименование AS "категория" FROM КАТЕГОРИЯ ORDER BY наименование;
         \ir ../helper/abort.sql
     \endif
     \set tbls '{ПРОДАЖА,ТОВАР,КАТЕГОРИЯ}'
-    \set q_file big_db_indexes/def_v22_query.sql
-    \ir def_v22_query.sql
+    \set q_file big_db_indexes/def_category_query.sql
+    \ir def_category_query.sql
 \endif
 \if :{?check_only}
     \quit
@@ -65,14 +65,14 @@ SELECT count(*) < 100000 AS small FROM ПРОДАЖА \gset
     \echo 'ВНИМАНИЕ: в ПРОДАЖА меньше 100 000 записей - сначала ./help indexes gen (2 млн записей)'
 \endif
 -- Независимость сценариев: таблицы ПРОДАЖА и ТОВАР общие, поэтому индексы другого сценария
--- (def22_* для в.20, def20_* для в.22) и прежние query_plan_* удаляются перед любой командой сценария
+-- (defcategory_* для suppliers, defsuppliers_* для category) и прежние query_plan_* удаляются перед любой командой сценария
 SELECT coalesce(string_agg(ic.relname, ', ' ORDER BY ic.relname), '') AS other_idx
   FROM pg_index i
        JOIN pg_class t  ON t.oid = i.indrelid
        JOIN pg_class ic ON ic.oid = i.indexrelid
  WHERE t.relname IN ('ПРОДАЖА', 'ТОВАР', 'ПОСТАВЩИК', 'КАТЕГОРИЯ')
    AND (ic.relname LIKE 'zas\_%'
-        OR (ic.relname LIKE 'def__\_%' AND ic.relname NOT LIKE 'def' || :'variant' || '\_%')) \gset
+        OR (ic.relname ~ '^def(suppliers|category|[0-9]{2})_' AND ic.relname NOT LIKE 'def' || :'variant' || '\_%')) \gset
 SELECT :'other_idx' <> '' AS has_other \gset
 \if :has_other
     \echo 'Удалены индексы другого сценария:' :other_idx

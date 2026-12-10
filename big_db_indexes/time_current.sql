@@ -1,6 +1,6 @@
 -- «Индексы и замеры», этап 2а: время выполнения запроса (*) по CURRENT_TIME, arg2 повторов (по умолчанию 5)
--- Запуск: ./help indexes time 20|22 [замеров]     s.bat big_db_indexes\time_current.sql 20 [замеров]
--- Пример: ./help indexes time 20 5     ./help indexes time 22 10
+-- Запуск: ./help indexes time products|stores [замеров]     s.bat big_db_indexes\time_current.sql products [замеров]
+-- Пример: ./help indexes time products 5     ./help indexes time stores 10
 \set ON_ERROR_STOP on
 \set QUIET on
 \ir config.sql

@@ -3,7 +3,7 @@
 # Команда без строки здесь не проверяется (indexes def - big_db_indexes/def_check_args.sql, tree, sales client, reports,
 # файл.sql). Параметров больше, чем типов, - ошибка; пустой параметр ("") - значение по умолчанию.
 # Типы (формат проверяет обёртка):
-#   variant - 20|22;  int - целое > 0;  n - целое >= 0;  num - число (8.5); signednum - со знаком минус;  year - год ГГГГ;
+#   profile - goods|customers;  int - целое > 0;  n - целое >= 0;  num - число (8.5); signednum - со знаком минус;  year - год ГГГГ;
 #   date - дата ДД.ММ.ГГГГ;  dow - пн..вс;  season - зима|весна|лето|осень;  idx - btree|hash;
 #   one - 1;  size - размер тома rar (8k, 10k, 1m);  cs - файл .cs в clients/dotnet;  text - любой
 #   (две даты/два года подряд: первый не позже второго)
@@ -15,59 +15,59 @@ db|0||
 counts|0||
 all|0||
 psql|0||
-v20 1|0|date date cat|[дата1 дата2 [категория]]
-v20 2|0|year year dow|[год1 год2 [день недели]]
-v22 1|0|date date prov|[дата1 дата2 [поставщик]]
-v22 2|0|year year season|[год1 год2 [время года]]
+goods 1|0|date date cat|[дата1 дата2 [категория]]
+goods 2|0|year year dow|[год1 год2 [день недели]]
+customers 1|0|date date prov|[дата1 дата2 [поставщик]]
+customers 2|0|year year season|[год1 год2 [время года]]
 check|0||
 sales lan|0||
 indexes gen|0|int|[N]
 indexes restore|0||
 indexes tbs|0|text|[каталог]
-indexes time|1|variant int|20|22 [замеров]
-indexes timing|1|variant int|20|22 [замеров]
-indexes idx|1|variant|20|22
-indexes idx1|1|variant idx|20|22 [btree|hash]
-indexes idx0|1|variant|20|22
-indexes pk1|1|variant|20|22
-indexes pk0|1|variant|20|22
-indexes copy|1|variant|20|22
-indexes explain|1|variant one|20|22 [1]
-indexes measure|1|variant int|20|22 [прогонов]
-indexes results|1|variant|20|22
-backup all|0|variant text|[20|22 [каталог]]
+indexes time|1|profile int|products|stores [замеров]
+indexes timing|1|profile int|products|stores [замеров]
+indexes idx|1|profile|products|stores
+indexes idx1|1|profile idx|products|stores [btree|hash]
+indexes idx0|1|profile|products|stores
+indexes pk1|1|profile|products|stores
+indexes pk0|1|profile|products|stores
+indexes copy|1|profile|products|stores
+indexes explain|1|profile one|products|stores [1]
+indexes measure|1|profile int|products|stores [прогонов]
+indexes results|1|profile|products|stores
+backup all|0|profile text|[single|multipart [каталог]]
 backup base|0|text|[база]
-backup tasks|1|n text text|N [база] [20|22]
+backup tasks|1|n text text|N [база] [single|multipart]
 backup dump1|0|text|[база]
 backup dump2|0|text|[база]
 backup dump3|0|size text|[том [база]]
 backup dumpn|1|int text|N [база]
 backup drop|0|text|[база]
 backup restore|1|int text|N [база]
-backup def 20|0|date date cat|[дата1 дата2 [категория]]
-backup def 22|0|year year season|[год1 год2 [время года]]
+backup def single|0|date date cat|[дата1 дата2 [категория]]
+backup def multipart|0|year year season|[год1 год2 [время года]]
 migration setup|0||
 migration sel2|0||
 migration createdb|0||
 migration copy|0||
 migration disp|0||
 migration console|0||
-migration def 20|0||
-migration def 22|0||
-migration def drop|0|variant|[20 или 22]
-migration def dump|0|variant|[20 или 22]
-migration def create|0|variant|[20 или 22]
-migration def count|0|variant|[20 или 22]
+migration def categories|0||
+migration def customers|0||
+migration def drop|0|profile|[categories или customers]
+migration def dump|0|profile|[categories или customers]
+migration def create|0|profile|[categories или customers]
+migration def count|0|profile|[categories или customers]
 migration def restore|0||
-migration def rollback|1|variant|20 или 22
-migration v20 1|0|date date cat|[дата1 дата2 [категория]]
-migration v20 2|0|year year dow|[год1 год2 [день недели]]
-migration v22 1|0|date date prov|[дата1 дата2 [поставщик]]
-migration v22 2|0|year year season|[год1 год2 [время года]]
+migration def rollback|1|profile|categories или customers
+migration goods 1|0|date date cat|[дата1 дата2 [категория]]
+migration goods 2|0|year year dow|[год1 год2 [день недели]]
+migration customers 1|0|date date prov|[дата1 дата2 [поставщик]]
+migration customers 2|0|year year season|[год1 год2 [время года]]
 sql_reports create|0||
 sql_reports rollback|0||
-sql_reports def 20|0||
-sql_reports def 22|0||
+sql_reports def boundary|0||
+sql_reports def invalid|0||
 sql_reports 1|0|date date signednum signednum emp|[D1 D2 P M [N]]
 sql_reports 2|0|date date num goods|[D1 D2 alpha [G]]
 clients build|0|cs|[файл.cs]

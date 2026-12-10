@@ -1,0 +1,3 @@
+> ./help indexes time 21
+ОШИБКА: параметр 1 «21»: нужен сценарий goods или 22
+Использование: ./help indexes time goods|customers [замеров]

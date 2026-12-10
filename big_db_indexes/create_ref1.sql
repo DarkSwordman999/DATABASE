@@ -1,12 +1,12 @@
 -- «Индексы и замеры», этап 3: таблица-справочник сценария БЕЗ ключевого поля (нет PRIMARY KEY => нет индекса)
 -- Аналог create_товар1. После пересоздания таблица заново заполняется (copy_ref.sql).
--- Запуск: ./help indexes pk0 20|22      s.bat big_db_indexes\create_ref1.sql 20
--- Пример: ./help indexes pk0 22
+-- Запуск: ./help indexes pk0 products|stores      s.bat big_db_indexes\create_ref1.sql products
+-- Пример: ./help indexes pk0 stores
 \set ON_ERROR_STOP on
 \set QUIET on
 \ir config.sql
 DROP TABLE IF EXISTS :"ref_table";
-\if :is_v20
+\if :is_primary
 CREATE TABLE ТОВАР (
   код		int,			-- код товара (нет PRIMARY KEY, нет индекса)
   наименование	varchar(20) NULL,	-- наименование/название

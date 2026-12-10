@@ -1,10 +1,10 @@
 @ECHO OFF
-REM run_all.bat [20|22] - Резервное копирование целиком: копирование базы BASE и восстановление (пп. 1-10 задания)
-REM Контрольные задачи - задания SALES указанного сценария (по умолчанию 20) и подсчёт строк.
-REM Протокол: backup\run_all.bat 20 > results\backup_v20_protocol.txt   (или ./help backup all 20)
+REM run_all.bat [single|multipart] - Резервное копирование целиком: копирование базы BASE и восстановление (пп. 1-10 задания)
+REM Контрольные задачи - задания SALES указанного сценария (по умолчанию single) и подсчёт строк.
+REM Протокол: backup\run_all.bat single > results\backup_single_protocol.txt   (или ./help backup all single)
 CALL "%~dp0config.bat"
 SET "BACKUP_VARIANT=%~1"
-IF "%BACKUP_VARIANT%"=="" SET BACKUP_VARIANT=20
+IF "%BACKUP_VARIANT%"=="" SET BACKUP_VARIANT=single
 ECHO Резервное копирование, сценарий %BACKUP_VARIANT%
 SET "L=%~dp0"
 SET "PSQL="%PGBIN%\psql.exe" -q -X -d postgres"

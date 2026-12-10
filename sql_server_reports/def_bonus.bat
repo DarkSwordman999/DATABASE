@@ -4,15 +4,15 @@ chcp 65001 >nul
 set "CALC=%~dp0calculate1.sql"
 set "START=01.01.2021"
 set "END=30.06.2021"
-if "%~1"=="20" (
+if "%~1"=="boundary" (
     for %%P in (0 100) do for %%M in (0 1000) do (
         call "%~dp0s.bat" "%CALC%" %START% %END% %%P %%M || exit /b 1
         echo.
     )
     exit /b 0
 )
-if not "%~1"=="22" (
-    echo ОШИБКА: укажите сценарий 20 или 22.
+if not "%~1"=="invalid" (
+    echo ОШИБКА: укажите сценарий boundary или invalid.
     exit /b 1
 )
 set "LOG=%TEMP%\sales-sql_reports-%RANDOM%-%RANDOM%.tmp"
