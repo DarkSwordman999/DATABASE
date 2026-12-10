@@ -76,10 +76,6 @@ def money(x):
 
 
 def print_table(rows):
-    if not rows:
-        print("нет продаж за указанный период")
-        return
-
     headers = ("Поставщик", "Декада месяца", "Затраты, ден. ед.")
     groups = []
     total = Decimal(0)
@@ -106,6 +102,10 @@ def print_table(rows):
 
     rule("┌", "┬", "┐")
     row_line(headers)
+    if not groups:
+        rule("└", "┴", "┘")
+        print("нет продаж за указанный период")
+        return
     rule("├", "┼", "┤")
     for index, group in enumerate(groups):
         if index:
