@@ -919,8 +919,10 @@ switch ($A[0]) {
     'lr8' {
         switch ($A[1]) {
             'build' { Bat 'lab8/v20/cs.bat' @($A[2]) 'cp866' }
-            '20'    { Bat 'lab8/v20/run.bat' @($Argv | Select-Object -Skip 2) }
-            '22'    { Bat 'lab8/v22/run.bat' @($Argv | Select-Object -Skip 2) }
+            { $_ -in '20', '22' } {
+                Bat "lab8/v$($A[1])/run.bat" @($Argv | Select-Object -Skip 2)
+                exit $script:ExitCode
+            }
             default { Say 'ОШИБКА: ./help lr8 build|20|22'; exit 1 }
         }
     }
