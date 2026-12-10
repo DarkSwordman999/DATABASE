@@ -19,10 +19,34 @@ $Utf8 = New-Object System.Text.UTF8Encoding($false)
 $Utf8Strict = New-Object System.Text.UTF8Encoding($false, $true)
 $StdOut = [Console]::OpenStandardOutput()
 
-# вывод строки в UTF-8 (байты напрямую в stdout, без перекодировки PowerShell)
+# В консоль Windows пишем Unicode напрямую, при перенаправлении сохраняем UTF-8.
+$NativeConsoleOutput = -not [Console]::IsOutputRedirected
+if ($NativeConsoleOutput) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class LabConsoleOutput {
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetStdHandle(int id);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern bool WriteConsoleW(IntPtr handle, string text, uint count,
+                                             out uint written, IntPtr reserved);
+    public static bool Write(string text) {
+        uint written;
+        return WriteConsoleW(GetStdHandle(-11), text, (uint)text.Length, out written, IntPtr.Zero)
+            && written == text.Length;
+    }
+}
+'@
+}
+function Write-DisplayBytes([byte[]]$bytes) {
+    if ($NativeConsoleOutput -and [LabConsoleOutput]::Write($Utf8.GetString($bytes))) { return }
+    $StdOut.Write($bytes, 0, $bytes.Length)
+    $StdOut.Flush()
+}
+
 function Say([string]$text) {
-    $b = $Utf8.GetBytes($text + "`r`n")
-    $StdOut.Write($b, 0, $b.Length)
+    Write-DisplayBytes ($Utf8.GetBytes($text + "`r`n"))
 }
 
 # аналог helper/fixenc.pl: строка в UTF-8 остаётся как есть; иначе корректные двухбайтовые
@@ -64,7 +88,7 @@ function Invoke-Raw {
     $emit = {
         param([byte[]]$bytes)
         if ($enc) { $bytes = $Utf8.GetBytes((Fix-Line $bytes $enc)) }
-        if (-not $Quiet) { $StdOut.Write($bytes, 0, $bytes.Length); $StdOut.Flush() }
+        if (-not $Quiet) { Write-DisplayBytes $bytes }
         if ($teeFile) { $teeFile.Write($bytes, 0, $bytes.Length) }
     }
     $src = $p.StandardOutput.BaseStream
