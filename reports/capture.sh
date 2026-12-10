@@ -1,7 +1,7 @@
 #!/bin/bash
 # Сбор реального вывода сценариев для отчётов: reports/out/*.txt
-# Запуск из корня проекта: bash reports/capture.sh [sales|indexes|lr6|lr7|lr8|help ...]
-# «Индексы и замеры» требует объёмной таблицы ПРОДАЖА (./help indexes gen), задачи SALES и ЛР6–ЛР7 - данных SALES (./help indexes restore)
+# Запуск из корня проекта: bash reports/capture.sh [sales|indexes|migration|sql_reports|clients|help ...]
+# «Индексы и замеры» требует объёмной таблицы ПРОДАЖА (./help indexes gen), задачи SALES и Миграция–Отчёты SQL Server - данных SALES (./help indexes restore)
 cd "$(dirname "$0")/.." || exit 1
 O=${CAPTURE_OUT:-reports/out}
 mkdir -p "$O"
@@ -30,46 +30,46 @@ if [ -z "$ARGS" ] || want sales; then
     cap sales_v22_2 v22 2
     cap sales_v22_2p v22 2 2018 2022 зима
 fi
-if [ -z "$ARGS" ] || want lr6; then
-    echo "ЛР6"
-    cap lr6_setup lr6 setup
-    cap lr6_createdb lr6 createdb
-    cap lr6_copy lr6 copy
-    cap lr6_disp lr6 disp
-    for v in v20 v22; do for t in 1 2; do cap "lr6_${v}_$t" lr6 $v $t; done; done
-    cap lr6_v20_1p lr6 v20 1 01.01.2021 31.12.2022 мебель
-    cap lr6_v22_1p lr6 v22 1 01.01.2020 31.12.2020 "ООО Турман"
-    iconv -f cp1251 -t utf-8 lab6/COPY/cr_ТОВАР.txt > "$O/lr6_cr_tovar.txt"
-    iconv -f cp1251 -t utf-8 lab6/COPY/cr_ПРОДАЖА.txt > "$O/lr6_cr_prodazha.txt"
-    head -5 lab6/COPY/d_ПРОДАЖА.txt | iconv -f cp1251 -t utf-8 > "$O/lr6_d_prodazha.txt"
+if [ -z "$ARGS" ] || want migration; then
+    echo "Миграция"
+    cap migration_setup migration setup
+    cap migration_createdb migration createdb
+    cap migration_copy migration copy
+    cap migration_disp migration disp
+    for v in v20 v22; do for t in 1 2; do cap "migration_${v}_$t" migration $v $t; done; done
+    cap migration_v20_1p migration v20 1 01.01.2021 31.12.2022 мебель
+    cap migration_v22_1p migration v22 1 01.01.2020 31.12.2020 "ООО Турман"
+    iconv -f cp1251 -t utf-8 migration/COPY/cr_ТОВАР.txt > "$O/migration_cr_tovar.txt"
+    iconv -f cp1251 -t utf-8 migration/COPY/cr_ПРОДАЖА.txt > "$O/migration_cr_prodazha.txt"
+    head -5 migration/COPY/d_ПРОДАЖА.txt | iconv -f cp1251 -t utf-8 > "$O/migration_d_prodazha.txt"
 fi
-if [ -z "$ARGS" ] || want lr7; then
-    echo "ЛР7"
-    cap lr7_create lr7 create
+if [ -z "$ARGS" ] || want sql_reports; then
+    echo "Отчёты SQL Server"
+    cap sql_reports_create sql_reports create
     # сценарий 20
-    cap lr7_v20_1a lr7 1 01.01.2021 30.06.2021 8.5 10.5
-    cap lr7_v20_1b lr7 1 01.01.2021 30.06.2021 8.5 10.5 Андрей
-    cap lr7_v20_2a lr7 2 01.01.2021 30.06.2021 0.5
-    cap lr7_v20_2b lr7 2 01.01.2021 30.06.2021 0.5 плащ
-    cap lr7_v20_2c lr7 2 01.01.2022 31.03.2022 1 диван
+    cap sql_reports_v20_1a sql_reports 1 01.01.2021 30.06.2021 8.5 10.5
+    cap sql_reports_v20_1b sql_reports 1 01.01.2021 30.06.2021 8.5 10.5 Андрей
+    cap sql_reports_v20_2a sql_reports 2 01.01.2021 30.06.2021 0.5
+    cap sql_reports_v20_2b sql_reports 2 01.01.2021 30.06.2021 0.5 плащ
+    cap sql_reports_v20_2c sql_reports 2 01.01.2022 31.03.2022 1 диван
     # сценарий 22
-    cap lr7_v22_1a lr7 1 01.07.2022 31.12.2022 7.5 12
-    cap lr7_v22_1b lr7 1 01.07.2022 31.12.2022 7.5 12 Ольга
-    cap lr7_v22_2a lr7 2 01.07.2022 31.12.2022 0.5
-    cap lr7_v22_2b lr7 2 01.07.2022 31.12.2022 0.5 шкаф
-    cap lr7_v22_2c lr7 2 01.01.2023 31.03.2023 0 костюм
+    cap sql_reports_v22_1a sql_reports 1 01.07.2022 31.12.2022 7.5 12
+    cap sql_reports_v22_1b sql_reports 1 01.07.2022 31.12.2022 7.5 12 Ольга
+    cap sql_reports_v22_2a sql_reports 2 01.07.2022 31.12.2022 0.5
+    cap sql_reports_v22_2b sql_reports 2 01.07.2022 31.12.2022 0.5 шкаф
+    cap sql_reports_v22_2c sql_reports 2 01.01.2023 31.03.2023 0 костюм
     # проверка по эталону bonus3 (общая для сценариев)
-    cap lr7_check lr7 1 01.01.2018 31.12.2024 10 10
+    cap sql_reports_check sql_reports 1 01.01.2018 31.12.2024 10 10
 fi
-if [ -z "$ARGS" ] || want lr8; then
-    echo "ЛР8"
-    cap lr8_build lr8 build
-    cap lr8_20a lr8 20
-    cap lr8_20b lr8 20 01.01.2021 31.12.2021
-    cap lr8_20c lr8 20 01.07.2019 30.06.2023 мебель
-    cap lr8_22a lr8 22
-    cap lr8_22b lr8 22 01.01.2022 31.12.2022
-    cap lr8_22c lr8 22 01.10.2021 31.01.2024 "ООО Турман"
+if [ -z "$ARGS" ] || want clients; then
+    echo "Приложения"
+    cap clients_build clients build
+    cap clients_20a clients dotnet
+    cap clients_20b clients dotnet 01.01.2021 31.12.2021
+    cap clients_20c clients dotnet 01.07.2019 30.06.2023 мебель
+    cap clients_22a clients python
+    cap clients_22b clients python 01.01.2022 31.12.2022
+    cap clients_22c clients python 01.10.2021 31.01.2024 "ООО Турман"
 fi
 # руководство по сценарию (reports/make_help_doc.py): справка и проверка параметров,
 # только команды без изменения данных

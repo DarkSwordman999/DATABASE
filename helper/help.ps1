@@ -3,7 +3,7 @@
 #  PowerShell-версия сценария h (та же логика, без Git Bash и perl).
 #  Запуск из PowerShell или cmd в корне проекта: ./help <команда> [параметры]
 #  (./help - это help.cmd, он вызывает этот файл с -ExecutionPolicy Bypass)
-#  PostgreSQL - через psql, MS SQL Server (ЛР6, ЛР7) и сборка расширения C - через .bat
+#  PostgreSQL - через psql, MS SQL Server (Миграция, Отчёты SQL Server) и сборка расширения C - через .bat
 # =====================================================================
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
@@ -25,7 +25,7 @@ if ($NativeConsoleOutput) {
     Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-public static class LabConsoleOutput {
+public static class SalesConsoleOutput {
     [DllImport("kernel32.dll")]
     private static extern IntPtr GetStdHandle(int id);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
@@ -40,7 +40,7 @@ public static class LabConsoleOutput {
 '@
 }
 function Write-DisplayBytes([byte[]]$bytes) {
-    if ($NativeConsoleOutput -and [LabConsoleOutput]::Write($Utf8.GetString($bytes))) { return }
+    if ($NativeConsoleOutput -and [SalesConsoleOutput]::Write($Utf8.GetString($bytes))) { return }
     $StdOut.Write($bytes, 0, $bytes.Length)
     $StdOut.Flush()
 }
@@ -205,9 +205,9 @@ function Param-Error([string]$type, [string]$v) {
         if ($v -cnotmatch '^[1-9][0-9]*[kKmMgG]?$') { return 'нужен размер тома: число с k, m или g (например 8k)' }
     }
     elseif ($type -eq 'cs') {
-        if (-not ($v.EndsWith('.cs') -and ((Test-Path -LiteralPath "lab8/v20/$v" -PathType Leaf) -or
+        if (-not ($v.EndsWith('.cs') -and ((Test-Path -LiteralPath "clients/dotnet/$v" -PathType Leaf) -or
                                            (Test-Path -LiteralPath $v -PathType Leaf)))) {
-            return 'нужен существующий файл .cs (в lab8/v20)'
+            return 'нужен существующий файл .cs (в clients/dotnet)'
         }
     }
     ''
@@ -218,14 +218,14 @@ function Period-Key([string]$type, [string]$v) {
     if ($type -eq 'date') { $v.Substring(6, 4) + $v.Substring(3, 2) + $v.Substring(0, 2) } else { $v }
 }
 
-# ЛР8 проверяет только справочник, который нужен выбранному сценарию.
-function Check-Lab8Filter([string]$type, [string]$value) {
+# Приложения проверяет только справочник, который нужен выбранному сценарию.
+function Check-clientsFilter([string]$type, [string]$value) {
     $query = if ($type -eq 'cat') {
         'SELECT DISTINCT наименование FROM dbo.КАТЕГОРИЯ WHERE наименование IS NOT NULL ORDER BY наименование'
     } else {
         'SELECT DISTINCT название FROM dbo.ПОСТАВЩИК WHERE название IS NOT NULL ORDER BY название'
     }
-    $server = if ($env:LAB8_SERVER) { $env:LAB8_SERVER } else { '(localdb)\MSSQLLocalDB' }
+    $server = if ($env:CLIENTS_SERVER) { $env:CLIENTS_SERVER } else { '(localdb)\MSSQLLocalDB' }
     $settings = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
     $settings['Data Source'] = $server
     $settings['Initial Catalog'] = 'SALES'
@@ -253,7 +253,7 @@ function Check-Lab8Filter([string]$type, [string]$value) {
 
 # Check-Params команда обязательных "типы" "использование" "пример" параметры
 # Число и формат параметров, порядок дат/годов; значения из базы - helper/check_db.sql
-# (PostgreSQL) или lab6/check_db.sql (MS SQL Server, команды lr6, lr7, lr8).
+# (PostgreSQL) или migration/check_db.sql (MS SQL Server, команды migration, sql_reports, clients).
 # При ошибке - сообщение, использование и выход с кодом 1
 function Check-Params([string]$cmd, [int]$req, [string]$types, [string]$usage, [string]$ex, [string[]]$params) {
     $t = @($types -split ' ' | Where-Object { $_ })
@@ -289,15 +289,15 @@ function Check-Params([string]$cmd, [int]$req, [string]$types, [string]$usage, [
         exit 1
     }
     if ($db.Count -eq 0) { return }
-    if ($cmd -match ' lr8 ') {
-        Check-Lab8Filter $db[0] $db[1]
+    if ($cmd -match ' clients ') {
+        Check-clientsFilter $db[0] $db[1]
         return
     }
     $db += @('', '', '', '')
-    # ЛР6–ЛР7 работают с MS SQL Server - значения проверяются там (данные могут отличаться)
+    # Миграция–Отчёты SQL Server работают с MS SQL Server - значения проверяются там (данные могут отличаться)
     if ($cmd -match ' lr[67] ') {
-        Say '>>> Файл: lab6/check_db.sql (MS SQL Server)'
-        $line = (Q (Join-Path $Root 'lab6\s.bat')) + ' ' + (Q (Join-Path $Root 'lab6\check_db.sql'))
+        Say '>>> Файл: migration/check_db.sql (MS SQL Server)'
+        $line = (Q (Join-Path $Root 'migration\s.bat')) + ' ' + (Q (Join-Path $Root 'migration\check_db.sql'))
         foreach ($a in $db[0..3]) { $line += ' ' + (Q $a) }
         Invoke-Raw $line $null
     }
@@ -479,72 +479,72 @@ $Help.catalog = @'
   ./help catalog install   - создать торговый каталог
   ./help catalog check     - проверить ограничения каталога с откатом
 '@
-$Help.lr4 = @'
-================== ЛР4: РЕЗЕРВНОЕ КОПИРОВАНИЕ ==================
-  ./help lr4 all [20|22 [каталог]] - пп. 1-10 целиком -> results/lr4_vNN_protocol.txt  [lab4/run_all.bat]
-                                         пример: ./help lr4 all 20      ./help lr4 all 22 D:/LR4_WORK
-  ./help lr4 base [база]       - создать базу (по умолч. base) из данных SALES  [lab4/create_base.bat]
-                                         пример: ./help lr4 base base
-  ./help lr4 tasks N [база] [20|22] - контрольные задачи сценария -> taskN-01..03  [lab4/tasks.bat]
-                                         пример: ./help lr4 tasks 0 base 20      ./help lr4 tasks 0 base 22
-  ./help lr4 dump1|dump2 [база] - pg_dump в файл / rar  [lab4/dump-1.bat, dump-2.bat]
-                                         пример: ./help lr4 dump1 base      ./help lr4 dump2 base
-  ./help lr4 dump3 [том [база]] - pg_dump в многотомный rar (размер тома, по умолч. 8k)  [lab4/dump-3.bat]
-                                         пример: ./help lr4 dump3 10k base
-  ./help lr4 dumpn N [база]  - pg_dump в rar ровно из N томов (N=1 - однотомный base_rar.rar)  [lab4/dump-n.bat]
-                                         пример: ./help lr4 dumpn 3      ./help lr4 dumpn 1 base
-  --- защита ЛР4: удалить базу и восстановить из архива, задача сценария (lab4/def_restore.bat) ---
-  ./help lr4 drop [база]     - удалить базу (по умолч. base): DROP DATABASE ... WITH (FORCE)  [lab4/drop.bat]
-                                         пример: ./help lr4 drop      ./help lr4 drop base
-  ./help lr4 restore N [база] - восстановить базу из N-томного rar-архива (N - любое): N=1 - base_rar.rar, N>=2 - base_rarM.part1..N.rar; нет архива из N томов - имеющийся перепаковывается  [lab4/restore.bat]
-                                         пример: ./help lr4 restore 1      ./help lr4 restore 3      ./help lr4 restore 7
-  ./help lr4 def 20 [дата1 дата2 [категория]] - в.20: DROP base, восстановление из однотомного base_rar.rar, задача 1  [lab4/def_restore.bat, tasks/v20_task1.sql]
-                                         пример: ./help lr4 def 20      ./help lr4 def 20 21.08.2020 20.08.2023 мебель
-  ./help lr4 def 22 [год1 год2 [время года]] - в.22: DROP base, восстановление из многотомного base_rarM.part*.rar, задача 2  [lab4/def_restore.bat, tasks/v22_task2.sql]
-                                         пример: ./help lr4 def 22      ./help lr4 def 22 2018 2022 зима
-  (каталог копий по умолч. lab4/work; база по умолч. base, настройки - lab4/config.bat)
+$Help.backup = @'
+================== Резервное копирование: РЕЗЕРВНОЕ КОПИРОВАНИЕ ==================
+  ./help backup all [20|22 [каталог]] - пп. 1-10 целиком -> results/backup_vNN_protocol.txt  [backup/run_all.bat]
+                                         пример: ./help backup all 20      ./help backup all 22 D:/BACKUP_WORK
+  ./help backup base [база]       - создать базу (по умолч. base) из данных SALES  [backup/create_base.bat]
+                                         пример: ./help backup base base
+  ./help backup tasks N [база] [20|22] - контрольные задачи сценария -> taskN-01..03  [backup/tasks.bat]
+                                         пример: ./help backup tasks 0 base 20      ./help backup tasks 0 base 22
+  ./help backup dump1|dump2 [база] - pg_dump в файл / rar  [backup/dump-1.bat, dump-2.bat]
+                                         пример: ./help backup dump1 base      ./help backup dump2 base
+  ./help backup dump3 [том [база]] - pg_dump в многотомный rar (размер тома, по умолч. 8k)  [backup/dump-3.bat]
+                                         пример: ./help backup dump3 10k base
+  ./help backup dumpn N [база]  - pg_dump в rar ровно из N томов (N=1 - однотомный base_rar.rar)  [backup/dump-n.bat]
+                                         пример: ./help backup dumpn 3      ./help backup dumpn 1 base
+  --- проверка восстановления: удалить базу и восстановить из архива, задача сценария (backup/def_restore.bat) ---
+  ./help backup drop [база]     - удалить базу (по умолч. base): DROP DATABASE ... WITH (FORCE)  [backup/drop.bat]
+                                         пример: ./help backup drop      ./help backup drop base
+  ./help backup restore N [база] - восстановить базу из N-томного rar-архива (N - любое): N=1 - base_rar.rar, N>=2 - base_rarM.part1..N.rar; нет архива из N томов - имеющийся перепаковывается  [backup/restore.bat]
+                                         пример: ./help backup restore 1      ./help backup restore 3      ./help backup restore 7
+  ./help backup def 20 [дата1 дата2 [категория]] - в.20: DROP base, восстановление из однотомного base_rar.rar, задача 1  [backup/def_restore.bat, tasks/v20_task1.sql]
+                                         пример: ./help backup def 20      ./help backup def 20 21.08.2020 20.08.2023 мебель
+  ./help backup def 22 [год1 год2 [время года]] - в.22: DROP base, восстановление из многотомного base_rarM.part*.rar, задача 2  [backup/def_restore.bat, tasks/v22_task2.sql]
+                                         пример: ./help backup def 22      ./help backup def 22 2018 2022 зима
+  (каталог копий по умолч. backup/work; база по умолч. base, настройки - backup/config.bat)
 '@
 $Help.sku = @'
   ./help sku install путь_к_DLL  - подключить нормализацию артикула на C
 '@
 
-$Help.lr6 = @'
-================== ЛР6: КОПИРОВАНИЕ В MS SQL SERVER ==================
-  ./help lr6 setup             - проверка сервера (база NEW1, таблица temp1)  [lab6/s_TCP.bat + lab6/SETUP/*]
-  ./help lr6 sel2              - собрать фильтр sel2.exe  [lab6/COPY/make_sel2.bat]
-  ./help lr6 createdb          - создать базу SALES в MS SQL Server  [lab6/COPY/create_DB]
-  ./help lr6 copy              - скопировать все таблицы sales из PostgreSQL  [lab6/COPY/copy_to_MS_SQL.bat]
-  ./help lr6 disp              - проверить скопированные таблицы  [lab6/COPY/disp.bat]
-  ./help lr6 v20|v22 1|2 [параметры] - задания сценария в MS SQL Server (параметры - как ./help v20|v22)  [lab6/tasks/vNN_taskN.sql]
-                                         пример: ./help lr6 v20 1 21.08.2020 20.08.2023 мебель      ./help lr6 v20 2 2019 2023 пн
-                                                 ./help lr6 v22 1 01.07.2019 30.06.2023 "ООО Турман"      ./help lr6 v22 2 2018 2022 зима
-  ./help lr6 console           - консоль sqlcmd  [lab6/s0.bat]
-  ./help lr6 def 20|22   - выполнить все этапы (20: КАТЕГОРИЯ, 22: КЛИЕНТ)  [lab6/def/def_z_all.bat]
-  ./help lr6 def drop [20|22] - удалить таблицу сценария в MS SQL Server  [lab6/def/def_z1_drop.bat]
-  ./help lr6 def dump [20|22] - выгрузить структуру и данные из PostgreSQL с актом времени  [lab6/def/def_z2_dump.bat]
-  ./help lr6 def create [20|22] - создать и заполнить таблицу, вывести данные и число строк  [lab6/def/def_z3_create.bat]
-  ./help lr6 def count [20|22] - показать число строк в PostgreSQL и MS SQL Server  [lab6/def/def_z3_count.bat]
-  ./help lr6 def rollback 20|22 - восстановить SALES из копии перед удалением  [lab6/def/def_snapshot.bat]
-  ./help lr6 def restore - перекопировать все таблицы из PostgreSQL в MS SQL Server  [lab6/def/def_restore.bat]
+$Help.migration = @'
+================== Миграция: КОПИРОВАНИЕ В MS SQL SERVER ==================
+  ./help migration setup             - проверка сервера (база NEW1, таблица temp1)  [migration/s_TCP.bat + migration/SETUP/*]
+  ./help migration sel2              - собрать фильтр sel2.exe  [migration/COPY/make_sel2.bat]
+  ./help migration createdb          - создать базу SALES в MS SQL Server  [migration/COPY/create_DB]
+  ./help migration copy              - скопировать все таблицы sales из PostgreSQL  [migration/COPY/copy_to_MS_SQL.bat]
+  ./help migration disp              - проверить скопированные таблицы  [migration/COPY/disp.bat]
+  ./help migration v20|v22 1|2 [параметры] - задания сценария в MS SQL Server (параметры - как ./help v20|v22)  [migration/tasks/vNN_taskN.sql]
+                                         пример: ./help migration v20 1 21.08.2020 20.08.2023 мебель      ./help migration v20 2 2019 2023 пн
+                                                 ./help migration v22 1 01.07.2019 30.06.2023 "ООО Турман"      ./help migration v22 2 2018 2022 зима
+  ./help migration console           - консоль sqlcmd  [migration/s0.bat]
+  ./help migration def 20|22   - выполнить все этапы (20: КАТЕГОРИЯ, 22: КЛИЕНТ)  [migration/def/def_z_all.bat]
+  ./help migration def drop [20|22] - удалить таблицу сценария в MS SQL Server  [migration/def/def_z1_drop.bat]
+  ./help migration def dump [20|22] - выгрузить структуру и данные из PostgreSQL с актом времени  [migration/def/def_z2_dump.bat]
+  ./help migration def create [20|22] - создать и заполнить таблицу, вывести данные и число строк  [migration/def/def_z3_create.bat]
+  ./help migration def count [20|22] - показать число строк в PostgreSQL и MS SQL Server  [migration/def/def_z3_count.bat]
+  ./help migration def rollback 20|22 - восстановить SALES из копии перед удалением  [migration/def/def_snapshot.bat]
+  ./help migration def restore - перекопировать все таблицы из PostgreSQL в MS SQL Server  [migration/def/def_restore.bat]
 '@
-$Help.lr7 = @'
-================== ЛР7: ПРЕДСТАВЛЕНИЯ И ФУНКЦИИ MS SQL SERVER ==================
-  ./help lr7 rollback          - восстановить SALES из копии перед lr7 create  [lab6/def/def_snapshot.bat]
-  ./help lr7 create            - создать представления и функции  [lab7/create_objects.sql]
-  ./help lr7 1 [D1 D2 P M [N]] - премия сотрудников (N - имя сотрудника)  [lab7/calculate1.sql]
-                                         пример: ./help lr7 1 01.01.2021 30.06.2021 8.5 10.5 Андрей
-  ./help lr7 2 [D1 D2 alpha [G]] - затраты на хранение (G - товар)  [lab7/calculate2.sql]
-                                         пример: ./help lr7 2 01.01.2021 30.06.2021 0.5 плащ
-  ./help lr7 def 20|22         - в.20: граничные значения P и M; в.22: ошибки при отрицательных P и M  [lab7/def_bonus.bat]
+$Help.sql_reports = @'
+================== Отчёты SQL Server: ПРЕДСТАВЛЕНИЯ И ФУНКЦИИ MS SQL SERVER ==================
+  ./help sql_reports rollback          - восстановить SALES из копии перед sql_reports create  [migration/def/def_snapshot.bat]
+  ./help sql_reports create            - создать представления и функции  [sql_server_reports/create_objects.sql]
+  ./help sql_reports 1 [D1 D2 P M [N]] - премия сотрудников (N - имя сотрудника)  [sql_server_reports/calculate1.sql]
+                                         пример: ./help sql_reports 1 01.01.2021 30.06.2021 8.5 10.5 Андрей
+  ./help sql_reports 2 [D1 D2 alpha [G]] - затраты на хранение (G - товар)  [sql_server_reports/calculate2.sql]
+                                         пример: ./help sql_reports 2 01.01.2021 30.06.2021 0.5 плащ
+  ./help sql_reports def 20|22         - в.20: граничные значения P и M; в.22: ошибки при отрицательных P и M  [sql_server_reports/def_bonus.bat]
 '@
-$Help.lr8 = @'
-================== ЛР8: ПРОГРАММЫ С ДАННЫМИ MS SQL SERVER ==================
-  ./help lr8 build [файл.cs]   - компиляция программы C# сценария 20 (по умолч. Lab08.cs)  [lab8/v20/cs.bat]
-                                         пример: ./help lr8 build Lab08.cs
-  ./help lr8 20 [D1 D2 [категория]] - в.20 (C#): продажи (шт) по категории и кварталу  [lab8/v20/run.bat]
-                                         пример: ./help lr8 20 01.07.2019 30.06.2023 мебель
-  ./help lr8 22 [D1 D2 [поставщик]] - в.22 (Python): затраты клиентов по поставщику и декаде  [lab8/v22/run.bat]
-                                         пример: ./help lr8 22 01.10.2021 31.01.2024 "ООО Турман"
+$Help.clients = @'
+================== Приложения: ПРОГРАММЫ С ДАННЫМИ MS SQL SERVER ==================
+  ./help clients build [файл.cs]   - компиляция программы C# (по умолч. SalesReport.cs)  [clients/dotnet/cs.bat]
+                                         пример: ./help clients build SalesReport.cs
+  ./help clients dotnet [D1 D2 [категория]] - C#: продажи (шт) по категории и кварталу  [clients/dotnet/run.bat]
+                                         пример: ./help clients dotnet 01.07.2019 30.06.2023 мебель
+  ./help clients python [D1 D2 [поставщик]] - Python: затраты клиентов по поставщику и декаде  [clients/python/run.bat]
+                                         пример: ./help clients python 01.10.2021 31.01.2024 "ООО Турман"
 '@
 $Help.sql = @'
 ================== ЗАПУСК SQL-ФАЙЛОВ ==================
@@ -564,11 +564,11 @@ function Show-Short {
   ./help short sales       - SALES: загрузка данных, отчёты и сетевой доступ
   ./help short indexes       - Индексы и замеры: объёмная БД, индексы, EXPLAIN и сравнение планов запросов (indexes ..., indexes def ...)
   ./help short catalog   - упаковки и точный пересчёт единиц
-  ./help short lr4       - ЛР4: резервное копирование и защита ЛР4 (lr4 ..., lr4 def ...)
+  ./help short backup       - Резервное копирование и проверка восстановления
   ./help short sku       - нормализация артикулов на C
-  ./help short lr6       - ЛР6: копирование в MS SQL Server и защита ЛР6 (lr6 ..., lr6 def ...)
-  ./help short lr7       - ЛР7: представления, функции и защита ЛР7 (lr7 ..., lr7 def ...)
-  ./help short lr8       - ЛР8: программы с данными MS SQL Server (lr8 ...)
+  ./help short migration       - Перенос SALES в SQL Server и сверка результатов
+  ./help short sql_reports       - Премии сотрудников и стоимость хранения в SQL Server
+  ./help short clients       - Приложения: программы с данными MS SQL Server (clients ...)
   ./help short taxi      - база SALES: аналоги команд TAXI-db (01 ... 204)  [helper/menu.txt]
   ./help short sql       - запуск SQL-файлов, консоль psql, дерево проекта (файл.sql, psql, tree)
 
@@ -579,7 +579,7 @@ function Show-Short {
 }
 
 if ($A[0] -eq 'short') {
-    $blk = if ($A[1] -match '^[4678]$') { 'lr' + $A[1] } else { $A[1] }
+    $blk = $A[1]
     if (-not $blk) { Show-Short }
     elseif ($blk -eq 'taxi') { Show-Menu }
     elseif ($Help.Contains($blk)) { Say $Help[$blk] }
@@ -614,7 +614,7 @@ if (-not $A[0] -or $A[0] -eq 'example') {
 '@
     if ($Ex) { Say '  Справка с примерами запуска; без примеров: ./help' }
     else     { Say '  Справка без примеров запуска; с примерами: ./help example, по блоку: ./help short <блок>' }
-    foreach ($k in 'sales', 'indexes', 'catalog', 'lr4', 'sku', 'lr6', 'lr7', 'lr8') { Say ''; Say-Help $Help[$k] }
+    foreach ($k in 'sales', 'indexes', 'catalog', 'backup', 'sku', 'migration', 'sql_reports', 'clients') { Say ''; Say-Help $Help[$k] }
     Show-Menu -NoExample:(-not $Ex)
     Say ''
     Say-Help $Help.sql
@@ -803,68 +803,68 @@ switch ($A[0]) {
         }
         exit $script:ExitCode
     }
-    # ------------------------------ ЛР4 ------------------------------
-    'lr4' {
+    # ------------------------------ Резервное копирование ------------------------------
+    'backup' {
         switch ($A[1]) {
             'all' {
                 $v = if ($A[2]) { $A[2] } else { '20' }
                 Need-Variant $v
-                if ($A[3]) { $env:LR4_WORK = $A[3] -replace '/', '\' }
-                Bat 'lab4/run_all.bat' @($v) 'cp1251' "results/lr4_v$($v)_protocol.txt"
+                if ($A[3]) { $env:BACKUP_WORK = $A[3] -replace '/', '\' }
+                Bat 'backup/run_all.bat' @($v) 'cp1251' "results/backup_v$($v)_protocol.txt"
             }
             'base'  {
-                if ($A[2]) { $env:LR4_BASE = $A[2] }
-                Bat 'lab4/create_base.bat' @() 'cp1251'
+                if ($A[2]) { $env:BACKUP_BASE = $A[2] }
+                Bat 'backup/create_base.bat' @() 'cp1251'
             }
             'tasks' {
-                if (-not $A[2]) { Say 'Использование: ./help lr4 tasks N [база] [20|22]'; exit 1 }
+                if (-not $A[2]) { Say 'Использование: ./help backup tasks N [база] [20|22]'; exit 1 }
                 # необязательные параметры в любом порядке: 20|22 - сценарий, иначе - база
                 $db = ''
                 foreach ($p in $A[3], $A[4]) {
-                    if ($p -in '20', '22') { $env:LR4_VARIANT = $p }
+                    if ($p -in '20', '22') { $env:BACKUP_VARIANT = $p }
                     elseif ($p -and $db) { Say "ОШИБКА: две базы ($db, $p) - укажите базу и сценарий 20|22"; exit 1 }
                     elseif ($p) { $db = $p }
                 }
-                Bat 'lab4/tasks.bat' @($A[2], $db)
+                Bat 'backup/tasks.bat' @($A[2], $db)
             }
             { $_ -in 'dump1', 'dump2' } {
-                if ($A[2]) { $env:LR4_BASE = $A[2] }
-                Bat "lab4/dump-$($A[1].Substring(4)).bat"
+                if ($A[2]) { $env:BACKUP_BASE = $A[2] }
+                Bat "backup/dump-$($A[1].Substring(4)).bat"
             }
             'dump3' {
-                if ($A[3]) { $env:LR4_BASE = $A[3] }
-                Bat 'lab4/dump-3.bat' @($A[2])
+                if ($A[3]) { $env:BACKUP_BASE = $A[3] }
+                Bat 'backup/dump-3.bat' @($A[2])
             }
             'dumpn' {
-                if ($A[3]) { $env:LR4_BASE = $A[3] }
-                Bat 'lab4/dump-n.bat' @($A[2])
+                if ($A[3]) { $env:BACKUP_BASE = $A[3] }
+                Bat 'backup/dump-n.bat' @($A[2])
                 if ($script:ExitCode -ne 0) { exit 1 }
             }
             'drop' {
-                if ($A[2]) { $env:LR4_BASE = $A[2] }
-                Bat 'lab4/drop.bat' @() 'cp1251'
+                if ($A[2]) { $env:BACKUP_BASE = $A[2] }
+                Bat 'backup/drop.bat' @() 'cp1251'
                 if ($script:ExitCode -ne 0) { exit 1 }
             }
             'restore' {
-                if ($A[3]) { $env:LR4_BASE = $A[3] }
-                Bat 'lab4/restore.bat' @($A[2]) 'cp1251'
+                if ($A[3]) { $env:BACKUP_BASE = $A[3] }
+                Bat 'backup/restore.bat' @($A[2]) 'cp1251'
                 if ($script:ExitCode -ne 0) { exit 1 }
             }
-            # защита ЛР4: восстановление базы из архива сценария, затем задача с параметрами
+            # проверка восстановления: восстановление базы из архива сценария, затем задача с параметрами
             'def' {
                 $v = $A[2]
                 Need-Variant $v
-                $env:LR4_DEF_NOTASK = '1'
-                Bat 'lab4/def_restore.bat' @($v) 'cp1251'
-                $env:LR4_DEF_NOTASK = $null
+                $env:BACKUP_DEF_NOTASK = '1'
+                Bat 'backup/def_restore.bat' @($v) 'cp1251'
+                $env:BACKUP_DEF_NOTASK = $null
                 if ($script:ExitCode -ne 0) { exit 1 }
                 $t = @{ '20' = '1'; '22' = '2' }[$v]
                 $db = $env:PGDATABASE
-                $env:PGDATABASE = if ($env:LR4_BASE) { $env:LR4_BASE } else { 'base' }
+                $env:PGDATABASE = if ($env:BACKUP_BASE) { $env:BACKUP_BASE } else { 'base' }
                 Run "tasks/v$($v)_task$t.sql" $A[3] $A[4] $A[5]
                 $env:PGDATABASE = $db
             }
-            default { Say 'ОШИБКА: ./help lr4 all|base|tasks|dump1|dump2|dump3|dumpn|drop|restore|def'; exit 1 }
+            default { Say 'ОШИБКА: ./help backup all|base|tasks|dump1|dump2|dump3|dumpn|drop|restore|def'; exit 1 }
         }
     }
 
@@ -876,27 +876,27 @@ switch ($A[0]) {
         Run 'sku_extension/install.sql' $A[2] -Stop
         exit $script:ExitCode
     }
-    # ------------------------------ ЛР6 ------------------------------
-    'lr6' {
+    # ------------------------------ Миграция ------------------------------
+    'migration' {
         switch ($A[1]) {
             'setup' {
                 foreach ($f in 'create_DB', 'create_temp1', 'insert_temp1', 'select_from_temp1') {
-                    Bat 'lab6/s_TCP.bat' @("lab6\SETUP\$f")
+                    Bat 'migration/s_TCP.bat' @("migration\SETUP\$f")
                 }
             }
-            'sel2'     { Bat 'lab6/COPY/make_sel2.bat' }
-            'createdb' { Bat 'lab6/s_TCP.bat' @('lab6\COPY\create_DB') }
-            'copy'     { Bat 'lab6/COPY/copy_to_MS_SQL.bat' @() 'cp1251' }
-            'disp'     { Bat 'lab6/COPY/disp.bat' }
+            'sel2'     { Bat 'migration/COPY/make_sel2.bat' }
+            'createdb' { Bat 'migration/s_TCP.bat' @('migration\COPY\create_DB') }
+            'copy'     { Bat 'migration/COPY/copy_to_MS_SQL.bat' @() 'cp1251' }
+            'disp'     { Bat 'migration/COPY/disp.bat' }
             { $_ -in 'v20', 'v22' } {
                 Need-Task $A[2]
-                Bat 'lab6/s.bat' @("lab6\tasks\$($A[1])_task$($A[2]).sql", $A[3], $A[4], $A[5])
+                Bat 'migration/s.bat' @("migration\tasks\$($A[1])_task$($A[2]).sql", $A[3], $A[4], $A[5])
             }
-            'console'  { & .\lab6\s0.bat }
+            'console'  { & .\migration\s0.bat }
             'def' {
                 if ($A[2] -eq 'rollback') {
                     Need-Variant $A[3]
-                    Bat 'lab6/def/def_snapshot.bat' @('rollback', $A[3]) 'cp1251'
+                    Bat 'migration/def/def_snapshot.bat' @('rollback', $A[3]) 'cp1251'
                     exit $script:ExitCode
                 }
                 $files = @{
@@ -909,50 +909,50 @@ switch ($A[0]) {
                     'restore' = 'def_restore'
                 }
                 $file = $files[[string]$A[2]]
-                if (!$file) { Say 'ОШИБКА: ./help lr6 def 20|22|drop|dump|create|count|restore|rollback'; exit 1 }
+                if (!$file) { Say 'ОШИБКА: ./help migration def 20|22|drop|dump|create|count|restore|rollback'; exit 1 }
                 $variant = if ($A[2] -in '20', '22') { $A[2] } elseif ($A[3]) { $A[3] } else { '20' }
-                Bat "lab6/def/$file.bat" @($variant) 'cp1251'
+                Bat "migration/def/$file.bat" @($variant) 'cp1251'
                 exit $script:ExitCode
             }
-            default    { Say 'ОШИБКА: ./help lr6 setup|sel2|createdb|copy|disp|v20|v22|console|def'; exit 1 }
+            default    { Say 'ОШИБКА: ./help migration setup|sel2|createdb|copy|disp|v20|v22|console|def'; exit 1 }
         }
     }
 
-    # ------------------------------ ЛР7 ------------------------------
-    'lr7' {
+    # ------------------------------ Отчёты SQL Server ------------------------------
+    'sql_reports' {
         switch ($A[1]) {
             'create' {
-                Bat 'lab7/s.bat' @('lab7\create_objects.sql') 'cp1251'
+                Bat 'sql_server_reports/s.bat' @('sql_server_reports\create_objects.sql') 'cp1251'
                 exit $script:ExitCode
             }
             'rollback' {
-                Bat 'lab6/def/def_snapshot.bat' @('rollback', 'lr7') 'cp1251'
+                Bat 'migration/def/def_snapshot.bat' @('rollback', 'sql_reports') 'cp1251'
                 exit $script:ExitCode
             }
             '1' {
-                Bat 'lab7/s.bat' @('lab7\calculate1.sql', $A[2], $A[3], $A[4], $A[5], $A[6])
+                Bat 'sql_server_reports/s.bat' @('sql_server_reports\calculate1.sql', $A[2], $A[3], $A[4], $A[5], $A[6])
                 exit $script:ExitCode
             }
-            '2'      { Bat 'lab7/s.bat' @('lab7\calculate2.sql', $A[2], $A[3], $A[4], $A[5]) }
+            '2'      { Bat 'sql_server_reports/s.bat' @('sql_server_reports\calculate2.sql', $A[2], $A[3], $A[4], $A[5]) }
             'def' {
                 Need-Variant $A[2]
-                Bat 'lab7/def_bonus.bat' @($A[2]) 'cp1251'
+                Bat 'sql_server_reports/def_bonus.bat' @($A[2]) 'cp1251'
                 exit $script:ExitCode
             }
-            default  { Say 'ОШИБКА: ./help lr7 create|1|2|def|rollback'; exit 1 }
+            default  { Say 'ОШИБКА: ./help sql_reports create|1|2|def|rollback'; exit 1 }
         }
     }
 
-    # ------------------------------ ЛР8 ------------------------------
-    'lr8' {
+    # ------------------------------ Приложения ------------------------------
+    'clients' {
         try {
             switch ($A[1]) {
-                'build' { Bat 'lab8/v20/cs.bat' @($A[2]) 'cp866' }
-                { $_ -in '20', '22' } {
-                    Bat "lab8/v$($A[1])/run.bat" @($Argv | Select-Object -Skip 2)
+                'build' { Bat 'clients/dotnet/cs.bat' @($A[2]) 'cp866' }
+                { $_ -in 'dotnet', 'python' } {
+                    Bat "clients/$($A[1])/run.bat" @($Argv | Select-Object -Skip 2)
                     exit $script:ExitCode
                 }
-                default { Say 'ОШИБКА: ./help lr8 build|20|22'; exit 1 }
+                default { Say 'ОШИБКА: ./help clients build|dotnet|python'; exit 1 }
             }
         }
         finally {

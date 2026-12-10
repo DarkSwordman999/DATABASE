@@ -5,10 +5,10 @@
 # Типы (формат проверяет обёртка):
 #   variant - 20|22;  int - целое > 0;  n - целое >= 0;  num - число (8.5); signednum - со знаком минус;  year - год ГГГГ;
 #   date - дата ДД.ММ.ГГГГ;  dow - пн..вс;  season - зима|весна|лето|осень;  idx - btree|hash;
-#   one - 1;  size - размер тома rar (8k, 10k, 1m);  cs - файл .cs в lab8/v20;  text - любой
+#   one - 1;  size - размер тома rar (8k, 10k, 1m);  cs - файл .cs в clients/dotnet;  text - любой
 #   (две даты/два года подряд: первый не позже второго)
 # Типы со значением из базы (# - код, целое): проверяет helper/check_db.sql в PostgreSQL,
-# для lr6, lr7, lr8 - lab6/check_db.sql в MS SQL Server:
+# для migration, sql_reports, clients - migration/check_db.sql в MS SQL Server:
 #   cat - категория;  cat~ - часть наименования категории;  prov - поставщик;  goods - товар;
 #   surname - фамилия клиента;  emp - имя сотрудника;  prov#, goods#, client#, emp#, district#
 db|0||
@@ -35,44 +35,44 @@ indexes copy|1|variant|20|22
 indexes explain|1|variant one|20|22 [1]
 indexes measure|1|variant int|20|22 [прогонов]
 indexes results|1|variant|20|22
-lr4 all|0|variant text|[20|22 [каталог]]
-lr4 base|0|text|[база]
-lr4 tasks|1|n text text|N [база] [20|22]
-lr4 dump1|0|text|[база]
-lr4 dump2|0|text|[база]
-lr4 dump3|0|size text|[том [база]]
-lr4 dumpn|1|int text|N [база]
-lr4 drop|0|text|[база]
-lr4 restore|1|int text|N [база]
-lr4 def 20|0|date date cat|[дата1 дата2 [категория]]
-lr4 def 22|0|year year season|[год1 год2 [время года]]
-lr6 setup|0||
-lr6 sel2|0||
-lr6 createdb|0||
-lr6 copy|0||
-lr6 disp|0||
-lr6 console|0||
-lr6 def 20|0||
-lr6 def 22|0||
-lr6 def drop|0|variant|[20 или 22]
-lr6 def dump|0|variant|[20 или 22]
-lr6 def create|0|variant|[20 или 22]
-lr6 def count|0|variant|[20 или 22]
-lr6 def restore|0||
-lr6 def rollback|1|variant|20 или 22
-lr6 v20 1|0|date date cat|[дата1 дата2 [категория]]
-lr6 v20 2|0|year year dow|[год1 год2 [день недели]]
-lr6 v22 1|0|date date prov|[дата1 дата2 [поставщик]]
-lr6 v22 2|0|year year season|[год1 год2 [время года]]
-lr7 create|0||
-lr7 rollback|0||
-lr7 def 20|0||
-lr7 def 22|0||
-lr7 1|0|date date signednum signednum emp|[D1 D2 P M [N]]
-lr7 2|0|date date num goods|[D1 D2 alpha [G]]
-lr8 build|0|cs|[файл.cs]
-lr8 20|0|date date cat|[D1 D2 [категория]]
-lr8 22|0|date date prov|[D1 D2 [поставщик]]
+backup all|0|variant text|[20|22 [каталог]]
+backup base|0|text|[база]
+backup tasks|1|n text text|N [база] [20|22]
+backup dump1|0|text|[база]
+backup dump2|0|text|[база]
+backup dump3|0|size text|[том [база]]
+backup dumpn|1|int text|N [база]
+backup drop|0|text|[база]
+backup restore|1|int text|N [база]
+backup def 20|0|date date cat|[дата1 дата2 [категория]]
+backup def 22|0|year year season|[год1 год2 [время года]]
+migration setup|0||
+migration sel2|0||
+migration createdb|0||
+migration copy|0||
+migration disp|0||
+migration console|0||
+migration def 20|0||
+migration def 22|0||
+migration def drop|0|variant|[20 или 22]
+migration def dump|0|variant|[20 или 22]
+migration def create|0|variant|[20 или 22]
+migration def count|0|variant|[20 или 22]
+migration def restore|0||
+migration def rollback|1|variant|20 или 22
+migration v20 1|0|date date cat|[дата1 дата2 [категория]]
+migration v20 2|0|year year dow|[год1 год2 [день недели]]
+migration v22 1|0|date date prov|[дата1 дата2 [поставщик]]
+migration v22 2|0|year year season|[год1 год2 [время года]]
+sql_reports create|0||
+sql_reports rollback|0||
+sql_reports def 20|0||
+sql_reports def 22|0||
+sql_reports 1|0|date date signednum signednum emp|[D1 D2 P M [N]]
+sql_reports 2|0|date date num goods|[D1 D2 alpha [G]]
+clients build|0|cs|[файл.cs]
+clients dotnet|0|date date cat|[D1 D2 [категория]]
+clients python|0|date date prov|[D1 D2 [поставщик]]
 
 catalog install|0||
 catalog check|0||

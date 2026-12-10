@@ -81,4 +81,4 @@
 | [`def_drop_all.sql`](def_drop_all.sql), [`def_idx_add.sql`](def_idx_add.sql), [`def_idx_drop.sql`](def_idx_drop.sql), [`def_show_idx.sql`](def_show_idx.sql), [`def_indexes.sql`](def_indexes.sql), [`def_restore.sql`](def_restore.sql) | работа с индексами и восстановление PRIMARY KEY |
 | [`def_show_query.sql`](def_show_query.sql) | вывод текста запроса и файла, где он лежит |
 
-Протоколы: [`../results/zas_v20_protocol.txt`](../results/zas_v20_protocol.txt), [`../results/zas_v22_protocol.txt`](../results/zas_v22_protocol.txt), [`../results/zas_restore_protocol.txt`](../results/zas_restore_protocol.txt). Отчёты защиты и листинг программы — [`../reports/zashita`](../reports/zashita).
+Протоколы: [`../results/query_plan_v20_protocol.txt`](../results/query_plan_v20_protocol.txt), [`../results/query_plan_v22_protocol.txt`](../results/query_plan_v22_protocol.txt), [`../results/query_plan_restore_protocol.txt`](../results/query_plan_restore_protocol.txt). Отчёты защиты и листинг программы — [`../reports/query_plans`](../reports/query_plans).

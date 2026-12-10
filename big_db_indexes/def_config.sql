@@ -65,7 +65,7 @@ SELECT count(*) < 100000 AS small FROM ПРОДАЖА \gset
     \echo 'ВНИМАНИЕ: в ПРОДАЖА меньше 100 000 записей - сначала ./help indexes gen (2 млн записей)'
 \endif
 -- Независимость сценариев: таблицы ПРОДАЖА и ТОВАР общие, поэтому индексы другого сценария
--- (def22_* для в.20, def20_* для в.22) и прежние zas_* удаляются перед любой командой сценария
+-- (def22_* для в.20, def20_* для в.22) и прежние query_plan_* удаляются перед любой командой сценария
 SELECT coalesce(string_agg(ic.relname, ', ' ORDER BY ic.relname), '') AS other_idx
   FROM pg_index i
        JOIN pg_class t  ON t.oid = i.indrelid

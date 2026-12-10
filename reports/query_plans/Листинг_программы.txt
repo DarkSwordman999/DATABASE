@@ -1,0 +1,563 @@
+==============================================================================
+ПРОВЕРКА ПЛАНОВ ЗАПРОСОВ - ЛИСТИНГ ПРОГРАММЫ (сценарии 20 и 22)
+==============================================================================
+
+Запуск (PowerShell, корень проекта):
+  ./help indexes def 20 [all|1|2|3] ["поставщик1" "поставщик2"]   по умолчанию: ООО Турман, ЧП Загорье
+  ./help indexes def 22 [all|1|2|3] [категория]                     по умолчанию: мебель
+  ./help indexes def 20|22 idx|idx_drop|idx_add                     показать / удалить / создать индексы задания 3
+  ./help indexes def restore                                        вернуть PRIMARY KEY после защиты
+
+Порядок выполнения ./help indexes def NN (all):
+  helper/help.ps1 -> def_check_args.sql (проверка параметров) -> psql -> big_db_indexes/def_z_all.sql
+    def_config.sql    в каждой команде: параметры, def_vNN_query.sql -> :q; индексы другого
+                      сценария (def20_* / def22_*) удаляются - сценарии независимы
+    def_z1_query.sql  задание 1: def_config.sql,
+                      def_show_query.sql (текст запроса), :q (сводная таблица)
+    def_z2_noidx.sql  задание 2: def_drop_all.sql, [в.22: индекс ПРОДАЖА(товар)],
+                      таблица индексов (в.20: индексов 0), def_show_query.sql, 5 x def_time_run.sql,
+                      def_time_table.sql, EXPLAIN ANALYZE :q, def_plan_check.sql (индексы в плане)
+    def_z3_idx.sql    задание 3: def_drop_all.sql, CREATE INDEX, таблица индексов,
+                      def_show_query.sql, 5 x def_time_run.sql,
+                      def_time_table.sql, EXPLAIN ANALYZE :q, def_plan_check.sql
+    итог              таблица минимального времени заданий 2 и 3
+
+------------------------------------------------------------------------------
+1. big_db_indexes/def_check_args.sql
+------------------------------------------------------------------------------
+-- Сравнение планов запросов: проверка параметров запроса перед запуском заданий (./h indexes def, ./help indexes def)
+-- в.20 - два разных поставщика из ПОСТАВЩИК, в.22 - категория из КАТЕГОРИЯ.
+-- При ошибке выводит её и допустимые значения; при запуске с ON_ERROR_STOP psql
+-- завершается с кодом 3, и обёртка задания не выполняет
+\set QUIET on
+\set check_only true
+\ir def_config.sql
+
+------------------------------------------------------------------------------
+2. big_db_indexes/def_z_all.sql
+------------------------------------------------------------------------------
+-- Сравнение планов запросов: задания 1-3 подряд и итоговое сравнение времени
+-- Запуск: ./help indexes def 20 [all] [параметры]   ./help indexes def 22 [all] [параметры]
+-- Пример: ./help indexes def 20 all "ООО Турман" "ЧП Загорье"   ./help indexes def 22 all мебель
+\ir def_z1_query.sql
+\ir def_z2_noidx.sql
+\ir def_z3_idx.sql
+\echo '=============================================================================='
+\echo 'ИТОГ: время выполнения запроса 1)'
+\echo '=============================================================================='
+\if :is_v20
+\set note2 'без индексов, минимум из 5'
+\else
+\set note2 'с индексом ПРОДАЖА(товар) btree, минимум из 5'
+\endif
+\set note3 'с индексами задания 3, минимум из 5'
+SELECT 'задание 2' AS "задание", :'note2' AS "условия", :'min2'::numeric AS "время, мс"
+UNION ALL
+SELECT 'задание 3', :'note3', :'min3'::numeric;
+
+------------------------------------------------------------------------------
+3. big_db_indexes/def_config.sql
+------------------------------------------------------------------------------
+-- Сравнение планов запросов: настройки сценария по первому параметру (20 или 22, по умолчанию 20)
+-- arg2, arg3 - параметры запроса: в.20 - названия двух поставщиков, в.22 - категория товара
+-- Пример: ./help indexes def 20 1 "ООО Турман" "ЧП Загорье"  (arg1 = 20, arg2, arg3 - поставщики)
+-- Результат: variant, is_v20, p1, p2, tbls (таблицы запроса), q (текст запроса),
+--            q_file (файл с текстом запроса)
+\if :{?arg1} \else \set arg1 '' \endif
+\if :{?arg2} \else \set arg2 '' \endif
+\if :{?arg3} \else \set arg3 '' \endif
+SELECT CASE WHEN :'arg1' IN ('20', '22') THEN :'arg1' ELSE '20' END AS variant \gset
+SELECT :'variant' = '20' AS is_v20 \gset
+SET client_min_messages TO warning;
+\pset footer off
+\if :is_v20
+    -- в.20: таблицы ПРОДАЖА, ТОВАР, ПОСТАВЩИК
+    SELECT coalesce(nullif(:'arg2', ''), 'ООО Турман') AS p1,
+           coalesce(nullif(:'arg3', ''), 'ЧП Загорье') AS p2 \gset
+    -- проверка параметров: оба поставщика есть в ПОСТАВЩИК и не совпадают
+    SELECT CASE
+             WHEN NOT EXISTS (SELECT 1 FROM ПОСТАВЩИК WHERE название = :'p1')
+               THEN format('поставщик «%s» не найден в таблице ПОСТАВЩИК', :'p1')
+             WHEN NOT EXISTS (SELECT 1 FROM ПОСТАВЩИК WHERE название = :'p2')
+               THEN format('поставщик «%s» не найден в таблице ПОСТАВЩИК', :'p2')
+             WHEN :'p1' = :'p2'
+               THEN 'укажите двух разных поставщиков'
+             ELSE ''
+           END AS err \gset
+    SELECT :'err' <> '' AS bad \gset
+    \if :bad
+        \echo 'ОШИБКА:' :err
+        \echo 'Допустимые поставщики (пример: ./help indexes def 20 1 "ООО Турман" "ЧП Загорье"):'
+        SELECT название AS "поставщик" FROM ПОСТАВЩИК ORDER BY название;
+        \ir ../helper/abort.sql
+    \endif
+    \set tbls '{ПРОДАЖА,ТОВАР,ПОСТАВЩИК}'
+    \set q_file big_db_indexes/def_v20_query.sql
+    \ir def_v20_query.sql
+\else
+    -- в.22: таблицы ПРОДАЖА, ТОВАР, КАТЕГОРИЯ
+    SELECT coalesce(nullif(:'arg2', ''), 'мебель') AS p1 \gset
+    \set p2 ''
+    -- проверка параметра: категория есть в КАТЕГОРИЯ, второго параметра нет
+    SELECT CASE
+             WHEN :'arg3' <> ''
+               THEN format('для в.22 нужен один параметр - категория, лишний: «%s»', :'arg3')
+             WHEN NOT EXISTS (SELECT 1 FROM КАТЕГОРИЯ WHERE наименование = :'p1')
+               THEN format('категория «%s» не найдена в таблице КАТЕГОРИЯ', :'p1')
+             ELSE ''
+           END AS err \gset
+    SELECT :'err' <> '' AS bad \gset
+    \if :bad
+        \echo 'ОШИБКА:' :err
+        \echo 'Допустимые категории (пример: ./help indexes def 22 1 мебель):'
+        SELECT наименование AS "категория" FROM КАТЕГОРИЯ ORDER BY наименование;
+        \ir ../helper/abort.sql
+    \endif
+    \set tbls '{ПРОДАЖА,ТОВАР,КАТЕГОРИЯ}'
+    \set q_file big_db_indexes/def_v22_query.sql
+    \ir def_v22_query.sql
+\endif
+\if :{?check_only}
+    \quit
+\endif
+SELECT count(*) < 100000 AS small FROM ПРОДАЖА \gset
+\if :small
+    \echo 'ВНИМАНИЕ: в ПРОДАЖА меньше 100 000 записей - сначала ./help indexes gen (2 млн записей)'
+\endif
+-- Независимость сценариев: таблицы ПРОДАЖА и ТОВАР общие, поэтому индексы другого сценария
+-- (def22_* для в.20, def20_* для в.22) и прежние query_plan_* удаляются перед любой командой сценария
+SELECT coalesce(string_agg(ic.relname, ', ' ORDER BY ic.relname), '') AS other_idx
+  FROM pg_index i
+       JOIN pg_class t  ON t.oid = i.indrelid
+       JOIN pg_class ic ON ic.oid = i.indexrelid
+ WHERE t.relname IN ('ПРОДАЖА', 'ТОВАР', 'ПОСТАВЩИК', 'КАТЕГОРИЯ')
+   AND (ic.relname LIKE 'zas\_%'
+        OR (ic.relname LIKE 'def__\_%' AND ic.relname NOT LIKE 'def' || :'variant' || '\_%')) \gset
+SELECT :'other_idx' <> '' AS has_other \gset
+\if :has_other
+    \echo 'Удалены индексы другого сценария:' :other_idx
+    SELECT set_config('def.other', :'other_idx', false) AS none \gset
+    DO $$
+    DECLARE n text;
+    BEGIN
+        FOREACH n IN ARRAY string_to_array(current_setting('def.other'), ', ') LOOP
+            EXECUTE format('DROP INDEX %I', n);
+        END LOOP;
+    END $$;
+\endif
+
+------------------------------------------------------------------------------
+4. big_db_indexes/def_v20_query.sql
+------------------------------------------------------------------------------
+-- Сравнение планов запросов, сценарий 20, задание 1:
+-- суммарная выручка от продажи товаров двух поставщиков с заданными именами
+-- результат - сводная таблица: поставщик 1 | поставщик 2 | суммарная выручка
+-- p1, p2 - названия поставщиков (./help indexes def 20 1 "ООО Турман" "ЧП Загорье")
+-- Текст запроса с подставленными параметрами записывается в переменную psql :q,
+-- сценарии выводят его (\echo :q) и выполняют (:q ;  или  EXPLAIN ANALYZE :q ;)
+SELECT format($q$SELECT %L AS "поставщик 1", %L AS "поставщик 2",
+       sum(ПРОДАЖА.количество * ТОВАР.цена2) AS "суммарная выручка"
+FROM ПРОДАЖА
+    INNER JOIN ТОВАР     ON ТОВАР.код = ПРОДАЖА.товар
+    INNER JOIN ПОСТАВЩИК ON ПОСТАВЩИК.код = ТОВАР.поставщик
+WHERE ПОСТАВЩИК.название IN (%L, %L)$q$, :'p1', :'p2', :'p1', :'p2') AS q \gset
+
+------------------------------------------------------------------------------
+5. big_db_indexes/def_v22_query.sql
+------------------------------------------------------------------------------
+-- Сравнение планов запросов, сценарий 22, задание 1:
+-- суммарная выручка от продажи товаров заданной категории
+-- результат - сводная таблица: категория | суммарная выручка
+-- p1 - наименование категории (./help indexes def 22 1 мебель)
+-- Текст запроса с подставленными параметрами записывается в переменную psql :q,
+-- сценарии выводят его (\echo :q) и выполняют (:q ;  или  EXPLAIN ANALYZE :q ;)
+SELECT format($q$SELECT %L AS "категория",
+       sum(ПРОДАЖА.количество * ТОВАР.цена2) AS "суммарная выручка"
+FROM ПРОДАЖА
+    INNER JOIN ТОВАР     ON ТОВАР.код = ПРОДАЖА.товар
+    INNER JOIN КАТЕГОРИЯ ON КАТЕГОРИЯ.код = ТОВАР.категория
+WHERE КАТЕГОРИЯ.наименование = %L$q$, :'p1', :'p1') AS q \gset
+
+------------------------------------------------------------------------------
+6. big_db_indexes/def_show_query.sql
+------------------------------------------------------------------------------
+-- Вывод текста запроса сценария (переменная :q из def_vNN_query.sql) перед результатом
+-- и файла, в котором лежит запрос (переменная :q_file из def_config.sql)
+\set q_hdr 'Текст запроса (файл ' :q_file '):'
+\echo :q_hdr
+\echo :q
+\echo
+
+------------------------------------------------------------------------------
+7. big_db_indexes/def_z1_query.sql
+------------------------------------------------------------------------------
+-- Сравнение планов запросов, задание 1: текст запроса сценария и сводная таблица - его результат
+-- Запуск: ./help indexes def 20 1 ["поставщик1" "поставщик2"]   ./help indexes def 22 1 [категория]
+-- Пример: ./help indexes def 20 1 "ООО Турман" "ЧП Загорье"     ./help indexes def 22 1 мебель
+\set QUIET on
+\ir def_config.sql
+\echo '=============================================================================='
+\if :is_v20
+\echo 'СЦЕНАРИЙ 20. ЗАДАНИЕ 1. Суммарная выручка от продажи товаров двух поставщиков'
+\else
+\echo 'СЦЕНАРИЙ 22. ЗАДАНИЕ 1. Суммарная выручка от продажи товаров заданной категории'
+\endif
+\echo '=============================================================================='
+\ir def_show_query.sql
+\echo 'Результат:'
+:q ;
+
+------------------------------------------------------------------------------
+8. big_db_indexes/def_z2_noidx.sql
+------------------------------------------------------------------------------
+-- Сравнение планов запросов, задание 2:
+--   в.20 - таблицы запроса БЕЗ индексов (никаких, в т.ч. PRIMARY KEY): показывается, что
+--          индексов нет, и по плану запроса - что индексы не используются;
+--   в.22 - удаляются все индексы и создаётся один индекс ПРОДАЖА(товар) btree;
+-- 5 выполнений запроса, таблица времени в мс, выделено минимальное; EXPLAIN ANALYZE того же
+-- запроса и проверка плана (def_plan_check.sql)
+-- Запуск: ./help indexes def 20 2 ["поставщик1" "поставщик2"]   ./help indexes def 22 2 [категория]
+-- Пример: ./help indexes def 20 2 "ООО Турман" "ЧП Загорье"     ./help indexes def 22 2 мебель
+\set QUIET on
+\ir def_config.sql
+\ir def_drop_all.sql
+\if :is_v20
+\set cond2 'без индексов'
+\else
+\set cond2 'с индексом ПРОДАЖА(товар) btree'
+CREATE INDEX def22_продажа_товар ON ПРОДАЖА USING btree (товар);
+ANALYZE ПРОДАЖА;
+\endif
+DROP TABLE IF EXISTS def_время;
+CREATE TEMP TABLE def_время (№ serial, ms numeric);
+\echo '=============================================================================='
+\echo 'СЦЕНАРИЙ' :variant'. ЗАДАНИЕ 2. Время выполнения запроса 1) - 5 замеров'
+\echo '=============================================================================='
+\echo 'Индексы таблиц' :tbls '(по системному каталогу pg_index):'
+SELECT t.relname AS "таблица",
+       count(i.indexrelid) AS "индексов",
+       coalesce(string_agg(ic.relname, ', ' ORDER BY ic.relname), '-') AS "индексы"
+  FROM unnest(:'tbls'::text[]) AS t(relname)
+       LEFT JOIN pg_class tc ON tc.relname = t.relname AND tc.relkind = 'r'
+       LEFT JOIN pg_index i  ON i.indrelid = tc.oid
+       LEFT JOIN pg_class ic ON ic.oid = i.indexrelid
+ GROUP BY t.relname
+ ORDER BY 1;
+\if :is_v20
+SELECT count(*) = 0 AS no_idx
+  FROM pg_index i JOIN pg_class t ON t.oid = i.indrelid
+ WHERE t.relname = ANY (:'tbls'::text[]) \gset
+\if :no_idx
+\echo 'Индексов на таблицах запроса нет (удалены и индексы PRIMARY KEY).'
+\else
+\echo 'ВНИМАНИЕ: на таблицах запроса остались индексы.'
+\endif
+\endif
+\echo
+\ir def_show_query.sql
+\ir def_time_run.sql
+\ir def_time_run.sql
+\ir def_time_run.sql
+\ir def_time_run.sql
+\ir def_time_run.sql
+\set t2 'Время 5 выполнений запроса (' :cond2 '):'
+\echo :t2
+\ir def_time_table.sql
+\set min2 :min_ms
+\echo
+\set t2 'EXPLAIN ANALYZE того же запроса (' :cond2 '):'
+\echo :t2
+\ir def_show_query.sql
+EXPLAIN ANALYZE :q ;
+\ir def_plan_check.sql
+
+------------------------------------------------------------------------------
+9. big_db_indexes/def_z3_idx.sql
+------------------------------------------------------------------------------
+-- Сравнение планов запросов, задание 3: ввод индексов сценария, выполнение запроса с фиксацией времени
+-- (5 раз и минимальное время), EXPLAIN ANALYZE того же запроса и проверка плана (def_plan_check.sql);
+-- индексы называются def20_* / def22_* и остаются до запуска команды другого сценария
+--   в.20: ПРОДАЖА(товар) btree, ТОВАР(код) hash, ТОВАР(поставщик) hash, ПОСТАВЩИК(название) btree
+--   в.22: ПРОДАЖА(товар) btree, ТОВАР(код) hash, ТОВАР(категория) hash, КАТЕГОРИЯ(наименование) hash
+-- Запуск: ./help indexes def 20 3 [параметры]   ./help indexes def 22 3 [параметры]
+-- Пример: ./help indexes def 20 3 "ООО Турман" "ЧП Загорье"     ./help indexes def 22 3 мебель
+\set QUIET on
+\ir def_config.sql
+\ir def_drop_all.sql
+\echo '=============================================================================='
+\echo 'СЦЕНАРИЙ' :variant'. ЗАДАНИЕ 3. Индексы, время выполнения запроса 1), EXPLAIN ANALYZE'
+\echo '=============================================================================='
+\echo 'Ввод индексов (прежние индексы таблиц' :tbls 'удалены):'
+\set ECHO queries
+\if :is_v20
+CREATE INDEX def20_продажа_товар ON ПРОДАЖА USING btree (товар);
+CREATE INDEX def20_товар_код ON ТОВАР USING hash (код);
+CREATE INDEX def20_товар_поставщик ON ТОВАР USING hash (поставщик);
+CREATE INDEX def20_поставщик_название ON ПОСТАВЩИК USING btree (название);
+\else
+CREATE INDEX def22_продажа_товар ON ПРОДАЖА USING btree (товар);
+CREATE INDEX def22_товар_код ON ТОВАР USING hash (код);
+CREATE INDEX def22_товар_категория ON ТОВАР USING hash (категория);
+CREATE INDEX def22_категория_наименование ON КАТЕГОРИЯ USING hash (наименование);
+\endif
+\set ECHO none
+ANALYZE ПРОДАЖА;
+ANALYZE ТОВАР;
+\if :is_v20
+ANALYZE ПОСТАВЩИК;
+\else
+ANALYZE КАТЕГОРИЯ;
+\endif
+\echo
+\echo 'Индексы таблиц запроса после ввода (по системному каталогу pg_index):'
+SELECT CASE t.relname WHEN 'ПРОДАЖА' THEN '1)' WHEN 'ТОВАР' THEN '2)' ELSE '3)' END AS "п.",
+       t.relname AS "таблица", a.attname AS "поле", am.amname AS "тип", ic.relname AS "индекс"
+  FROM pg_index i
+       JOIN pg_class t     ON t.oid = i.indrelid
+       JOIN pg_class ic    ON ic.oid = i.indexrelid
+       JOIN pg_am am       ON am.oid = ic.relam
+       JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = i.indkey[0]
+ WHERE t.relname = ANY (:'tbls'::text[])
+ ORDER BY 1, ic.oid;
+\ir def_show_query.sql
+DROP TABLE IF EXISTS def_время;
+CREATE TEMP TABLE def_время (№ serial, ms numeric);
+\ir def_time_run.sql
+\ir def_time_run.sql
+\ir def_time_run.sql
+\ir def_time_run.sql
+\ir def_time_run.sql
+\echo 'Время 5 выполнений запроса с индексами:'
+\ir def_time_table.sql
+\set min3 :min_ms
+\echo
+\echo 'EXPLAIN ANALYZE того же запроса, что и 5 замеров выше:'
+EXPLAIN ANALYZE :q ;
+\ir def_plan_check.sql
+
+------------------------------------------------------------------------------
+10. big_db_indexes/def_drop_all.sql
+------------------------------------------------------------------------------
+-- Удаление ВСЕХ индексов таблиц запроса сценария, включая индексы первичных ключей
+-- (ограничения PRIMARY KEY / UNIQUE удаляются вместе со своими индексами)
+SELECT set_config('def.tables', :'tbls', false) AS none \gset
+DO $$
+DECLARE r record;
+BEGIN
+    FOR r IN SELECT c.conrelid::regclass AS tbl, c.conname
+               FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
+              WHERE c.contype IN ('p', 'u')
+                AND t.relname = ANY (current_setting('def.tables')::text[]) LOOP
+        EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I', r.tbl, r.conname);
+    END LOOP;
+    FOR r IN SELECT i.indexrelid::regclass AS idx
+               FROM pg_index i JOIN pg_class t ON t.oid = i.indrelid
+              WHERE t.relname = ANY (current_setting('def.tables')::text[]) LOOP
+        EXECUTE format('DROP INDEX %s', r.idx);
+    END LOOP;
+END $$;
+
+------------------------------------------------------------------------------
+11. big_db_indexes/def_time_run.sql
+------------------------------------------------------------------------------
+-- Один замер запроса сценария: clock_timestamp() до и после выполнения,
+-- время в мс записывается в def_время. Результат запроса отбрасывается (\o NUL).
+-- Вызывается из def_z2_noidx.sql и def_z3_idx.sql.
+\set QUIET on
+SELECT clock_timestamp() AS t1 \gset
+\o NUL
+:q ;
+\o
+INSERT INTO def_время (ms)
+SELECT round(EXTRACT(EPOCH FROM clock_timestamp() - :'t1'::timestamptz) * 1000, 3);
+
+------------------------------------------------------------------------------
+12. big_db_indexes/def_time_table.sql
+------------------------------------------------------------------------------
+-- Таблица замеров: время в мс; при нескольких замерах
+-- минимальное время отмечено и вынесено в итоговую строку «минимум»
+SELECT "замер", "время, мс", "отметка" FROM (
+    SELECT №::text AS "замер", ms AS "время, мс",
+           CASE WHEN count(*) OVER () > 1 AND ms = min(ms) OVER () THEN '<-- минимум'
+                ELSE '' END AS "отметка", № AS ord
+      FROM def_время
+    UNION ALL
+    SELECT 'минимум', min(ms), '', 1000000
+      FROM def_время HAVING count(*) > 1
+) t ORDER BY ord;
+SELECT min(ms) AS min_ms FROM def_время \gset
+
+------------------------------------------------------------------------------
+13. big_db_indexes/def_plan_check.sql
+------------------------------------------------------------------------------
+-- Сравнение планов запросов: проверка плана запроса :q - какие узлы читают таблицы и используют ли они индексы
+-- (Index Scan, Index Only Scan, Bitmap Index Scan). План берётся командой EXPLAIN - тот же,
+-- что у EXPLAIN ANALYZE, но без повторного выполнения запроса.
+-- Вызывается из def_z2_noidx.sql и def_z3_idx.sql после EXPLAIN ANALYZE.
+\set QUIET on
+SELECT set_config('def.q', :'q', false) AS none \gset
+CREATE OR REPLACE FUNCTION pg_temp.def_plan_scans()
+RETURNS TABLE ("узел плана" text, "индекс" text) AS $$
+DECLARE l text;
+BEGIN
+    FOR l IN EXECUTE 'EXPLAIN ' || current_setting('def.q') LOOP
+        IF l ~ ' Scan ' THEN
+            "узел плана" := regexp_replace(trim(regexp_replace(l, '^[ ->]*', '')), '\s+\(cost=.*$', '');
+            "индекс" := CASE WHEN l ~ '(Index Scan|Index Only Scan|Bitmap Index Scan)'
+                             THEN 'используется' ELSE 'нет' END;
+            RETURN NEXT;
+        END IF;
+    END LOOP;
+END $$ LANGUAGE plpgsql;
+SELECT count(*) FILTER (WHERE "индекс" = 'используется') = 0 AS no_idx_scan
+  FROM pg_temp.def_plan_scans() \gset
+\echo 'Чтение таблиц в плане запроса (EXPLAIN):'
+SELECT * FROM pg_temp.def_plan_scans();
+\if :no_idx_scan
+\echo 'Итог: индексы в плане НЕ используются - таблицы читаются последовательно (Seq Scan).'
+\else
+\echo 'Итог: в плане есть узлы, читающие таблицы через индекс (см. столбец «индекс»).'
+\endif
+\echo
+
+------------------------------------------------------------------------------
+14. big_db_indexes/def_indexes.sql
+------------------------------------------------------------------------------
+-- Индексы таблиц запроса сценария (вызывается из сценариев защиты; tbls - из def_config.sql)
+SELECT tablename AS "таблица", indexname AS "индекс", indexdef AS "определение"
+  FROM pg_indexes
+ WHERE schemaname = 'public' AND tablename = ANY (:'tbls'::text[])
+ ORDER BY tablename, indexname;
+
+------------------------------------------------------------------------------
+15. big_db_indexes/def_show_idx.sql
+------------------------------------------------------------------------------
+-- Индексы таблиц запроса сценария
+-- Запуск: ./help indexes def 20|22 idx
+-- Пример: ./help indexes def 22 idx
+\set QUIET on
+\ir def_config.sql
+\set QUIET off
+\echo '=== Сценарий' :variant': индексы таблиц' :tbls '==='
+\ir def_indexes.sql
+
+------------------------------------------------------------------------------
+16. big_db_indexes/def_idx_drop.sql
+------------------------------------------------------------------------------
+-- Сравнение планов запросов: удаление индексов задания 3 своего сценария (def20_* / def22_*) с таблиц запроса;
+-- прочие индексы и PRIMARY KEY не трогаются (все индексы удаляет def_drop_all.sql в заданиях 2 и 3)
+-- Запуск: ./help indexes def 20|22 idx_drop
+-- Пример: ./help indexes def 20 idx_drop      ./help indexes def 22 idx_drop
+\set QUIET on
+\ir def_config.sql
+\set QUIET off
+\set msg 'Сценарий ' :variant ': удаление индексов задания 3 (def' :variant '_*) с таблиц ' :tbls
+\echo :msg
+SELECT set_config('def.tables', :'tbls', false) AS none,
+       set_config('def.own', 'def' || :'variant' || '\_%', false) AS none2 \gset
+DO $$
+DECLARE r record;
+BEGIN
+    FOR r IN SELECT i.indexrelid::regclass AS idx
+               FROM pg_index i
+                    JOIN pg_class t  ON t.oid = i.indrelid
+                    JOIN pg_class ic ON ic.oid = i.indexrelid
+              WHERE t.relname = ANY (current_setting('def.tables')::text[])
+                AND ic.relname LIKE current_setting('def.own') LOOP
+        EXECUTE format('DROP INDEX %s', r.idx);
+    END LOOP;
+END $$;
+\ir def_indexes.sql
+
+------------------------------------------------------------------------------
+17. big_db_indexes/def_idx_add.sql
+------------------------------------------------------------------------------
+-- Сравнение планов запросов: создание индексов задания 3 своего сценария (def20_* / def22_*) без замеров
+-- и EXPLAIN ANALYZE; индексы другого сценария удаляются в def_config.sql
+--   в.20: ПРОДАЖА(товар) btree, ТОВАР(код) hash, ТОВАР(поставщик) hash, ПОСТАВЩИК(название) btree
+--   в.22: ПРОДАЖА(товар) btree, ТОВАР(код) hash, ТОВАР(категория) hash, КАТЕГОРИЯ(наименование) hash
+-- Уже существующие индексы не пересоздаются (IF NOT EXISTS)
+-- Запуск: ./help indexes def 20|22 idx_add
+-- Пример: ./help indexes def 20 idx_add      ./help indexes def 22 idx_add
+\set QUIET on
+\ir def_config.sql
+\set QUIET off
+\echo 'Сценарий' :variant': создание индексов задания 3 на таблицах' :tbls
+\set ECHO queries
+\if :is_v20
+CREATE INDEX IF NOT EXISTS def20_продажа_товар ON ПРОДАЖА USING btree (товар);
+CREATE INDEX IF NOT EXISTS def20_товар_код ON ТОВАР USING hash (код);
+CREATE INDEX IF NOT EXISTS def20_товар_поставщик ON ТОВАР USING hash (поставщик);
+CREATE INDEX IF NOT EXISTS def20_поставщик_название ON ПОСТАВЩИК USING btree (название);
+\else
+CREATE INDEX IF NOT EXISTS def22_продажа_товар ON ПРОДАЖА USING btree (товар);
+CREATE INDEX IF NOT EXISTS def22_товар_код ON ТОВАР USING hash (код);
+CREATE INDEX IF NOT EXISTS def22_товар_категория ON ТОВАР USING hash (категория);
+CREATE INDEX IF NOT EXISTS def22_категория_наименование ON КАТЕГОРИЯ USING hash (наименование);
+\endif
+\set ECHO none
+\set QUIET on
+ANALYZE ПРОДАЖА;
+ANALYZE ТОВАР;
+\if :is_v20
+ANALYZE ПОСТАВЩИК;
+\else
+ANALYZE КАТЕГОРИЯ;
+\endif
+\set QUIET off
+\ir def_indexes.sql
+
+------------------------------------------------------------------------------
+18. big_db_indexes/def_restore.sql
+------------------------------------------------------------------------------
+-- Возврат исходного состояния после защиты: индексы удаляются,
+-- первичные ключи ТОВАР, ПОСТАВЩИК, КАТЕГОРИЯ восстанавливаются (как в DATA/create_tables)
+-- Запуск: ./help indexes def restore
+\set tbls '{ПРОДАЖА,ТОВАР,ПОСТАВЩИК,КАТЕГОРИЯ}'
+\set QUIET on
+\ir def_drop_all.sql
+ALTER TABLE ТОВАР     ADD CONSTRAINT "ТОВАР_pkey"     PRIMARY KEY (код);
+ALTER TABLE ПОСТАВЩИК ADD CONSTRAINT "ПОСТАВЩИК_pkey" PRIMARY KEY (код);
+ALTER TABLE КАТЕГОРИЯ ADD CONSTRAINT "КАТЕГОРИЯ_pkey" PRIMARY KEY (код);
+\set QUIET off
+\echo 'Исходные индексы (PRIMARY KEY) восстановлены'
+\ir def_indexes.sql
+
+------------------------------------------------------------------------------
+19. helper/help.ps1 - фрагмент: команда ./help indexes def
+------------------------------------------------------------------------------
+            # сравнение планов запросов: ./help indexes def 20|22 [шаг] [параметры] (big_db_indexes/def_*.sql)
+            'def'     {
+                if ($A[2] -eq 'restore') {
+                    if ($Argv.Count -gt 3) { Say 'ОШИБКА: у ./help indexes def restore нет параметров'; exit 1 }
+                    Run 'big_db_indexes/def_restore.sql'
+                }
+                else {
+                    Need-Variant $v
+                    $step = if ($A[3]) { $A[3] } else { 'all' }
+                    # индексы сценария (без параметров запроса)
+                    $idxFile = @{ 'idx' = 'big_db_indexes/def_show_idx.sql'; 'idx_drop' = 'big_db_indexes/def_idx_drop.sql'
+                                  'idx_add' = 'big_db_indexes/def_idx_add.sql' }[$step]
+                    # параметров запроса: в.20 - не больше двух поставщиков, в.22 - одна категория
+                    $max = if ($idxFile) { 4 } elseif ($v -eq '20') { 6 } else { 5 }
+                    if ($Argv.Count -gt $max) {
+                        Say ('ОШИБКА: лишние параметры: ' + ($Argv[$max..($Argv.Count - 1)] -join ' '))
+                        Say '  ./help indexes def 20 [all|1|2|3] ["поставщик1" "поставщик2"]   ./help indexes def 22 [all|1|2|3] [категория]'
+                        Say '  ./help indexes def 20|22 idx|idx_drop|idx_add   ./help indexes def restore'
+                        exit 1
+                    }
+                    $file = @{ 'all' = 'big_db_indexes/def_z_all.sql'; '1' = 'big_db_indexes/def_z1_query.sql'
+                               '2' = 'big_db_indexes/def_z2_noidx.sql'; '3' = 'big_db_indexes/def_z3_idx.sql' }[$step]
+                    if ($idxFile) { Run $idxFile $v }
+                    elseif (-not $file) {
+                        Say 'ОШИБКА: ./help indexes def 20|22 [all|1|2|3|idx|idx_drop|idx_add] [параметры]  или  ./help indexes def restore'
+                        exit 1
+                    }
+                    else {
+                        # поставщики (в.20) или категория (в.22) должны быть в базе - иначе задание не запускается
+                        Run 'big_db_indexes/def_check_args.sql' $v $A[4] $A[5] -Stop
+                        if ($script:ExitCode -ne 0) { exit 1 }
+                        Run $file $v $A[4] $A[5]
+                    }
+                }
+            }

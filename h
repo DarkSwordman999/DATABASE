@@ -2,7 +2,7 @@
 # =====================================================================
 #  h - сценарии работы с торговой базой SALES
 #  Работает в Git Bash под Windows из корня проекта: ./h <команда> [параметры]
-#  PostgreSQL - через psql, MS SQL Server (ЛР6, ЛР7) и сборка расширения C - через .bat
+#  PostgreSQL - через psql, MS SQL Server (Миграция, Отчёты SQL Server) и сборка расширения C - через .bat
 # =====================================================================
 cd "$(dirname "$0")" || exit 1
 
@@ -107,14 +107,14 @@ param_error() {
         idx)     [[ $v == btree || $v == hash ]] || echo "нужен тип индекса btree или hash" ;;
         one)     [ "$v" = 1 ] || echo "допустимо только 1 (с условием WHERE)" ;;
         size)    [[ $v =~ ^[1-9][0-9]*[kKmMgG]?$ ]] || echo "нужен размер тома: число с k, m или g (например 8k)" ;;
-        cs)      [[ $v == *.cs ]] && { [ -f "lab8/v20/$v" ] || [ -f "$v" ]; } ||
-                 echo "нужен существующий файл .cs (в lab8/v20)" ;;
+        cs)      [[ $v == *.cs ]] && { [ -f "clients/dotnet/$v" ] || [ -f "$v" ]; } ||
+                 echo "нужен существующий файл .cs (в clients/dotnet)" ;;
     esac
 }
 
 # check_params команда обязательных "типы" "использование" "пример" параметры...
 # Число и формат параметров, порядок дат/годов; значения из базы - helper/check_db.sql
-# (PostgreSQL) или lab6/check_db.sql (MS SQL Server, команды lr6, lr7, lr8).
+# (PostgreSQL) или migration/check_db.sql (MS SQL Server, команды migration, sql_reports, clients).
 # При ошибке - сообщение, использование и выход с кодом 1
 check_params() {
     local cmd=$1 req=$2 usage=$4 ex=$5 err="" v i=0 given=0 prev="" pv=""
@@ -150,10 +150,10 @@ check_params() {
         exit 1
     fi
     [ ${#db[@]} -eq 0 ] && return
-    # ЛР6-ЛР8 работают с MS SQL Server - значения проверяются там (данные могут отличаться)
+    # миграция, отчёты SQL Server и приложения работают с MS SQL Server - значения проверяются там (данные могут отличаться)
     if [[ $cmd =~ \ lr[678]\  ]]; then
-        echo ">>> Файл: lab6/check_db.sql (MS SQL Server)"
-        cmd.exe /c "$(cygpath -w lab6/s.bat)" "$(cygpath -w lab6/check_db.sql)" "${db[@]}"
+        echo ">>> Файл: migration/check_db.sql (MS SQL Server)"
+        cmd.exe /c "$(cygpath -w migration/s.bat)" "$(cygpath -w migration/check_db.sql)" "${db[@]}"
     else
         RUN_STOP=1 run helper/check_db.sql "${db[@]}"
     fi
@@ -263,75 +263,75 @@ help_catalog() {
     printf '%s\n' '  ./h catalog install   - создать торговый каталог' '  ./h catalog check     - проверить ограничения каталога с откатом'
 }
 
-help_lr4() {
-    echo "================== ЛР4: РЕЗЕРВНОЕ КОПИРОВАНИЕ =================="
-    echo "  ./h lr4 all [20|22 [каталог]] - пп. 1-10 целиком -> results/lr4_vNN_protocol.txt  [lab4/run_all.bat]"
-    echo "                                         пример: ./h lr4 all 20      ./h lr4 all 22 D:/LR4_WORK"
-    echo "  ./h lr4 base [база]       - создать базу (по умолч. base) из данных SALES  [lab4/create_base.bat]"
-    echo "                                         пример: ./h lr4 base base"
-    echo "  ./h lr4 tasks N [база] [20|22] - контрольные задачи сценария -> taskN-01..03  [lab4/tasks.bat]"
-    echo "                                         пример: ./h lr4 tasks 0 base 20      ./h lr4 tasks 0 base 22"
-    echo "  ./h lr4 dump1|dump2 [база] - pg_dump в файл / rar  [lab4/dump-1.bat, dump-2.bat]"
-    echo "                                         пример: ./h lr4 dump1 base      ./h lr4 dump2 base"
-    echo "  ./h lr4 dump3 [том [база]] - pg_dump в многотомный rar (размер тома, по умолч. 8k)  [lab4/dump-3.bat]"
-    echo "                                         пример: ./h lr4 dump3 10k base"
-    echo "  ./h lr4 dumpn N [база]  - pg_dump в rar ровно из N томов (N=1 - однотомный base_rar.rar)  [lab4/dump-n.bat]"
-    echo "                                         пример: ./h lr4 dumpn 3      ./h lr4 dumpn 1 base"
-    echo "  --- защита ЛР4: удалить базу и восстановить из архива, задача сценария (lab4/def_restore.bat) ---"
-    echo "  ./h lr4 drop [база]     - удалить базу (по умолч. base): DROP DATABASE ... WITH (FORCE)  [lab4/drop.bat]"
-    echo "                                         пример: ./h lr4 drop      ./h lr4 drop base"
-    echo "  ./h lr4 restore N [база] - восстановить базу из N-томного rar-архива (N - любое): N=1 - base_rar.rar, N>=2 - base_rarM.part1..N.rar; нет архива из N томов - имеющийся перепаковывается  [lab4/restore.bat]"
-    echo "                                         пример: ./h lr4 restore 1      ./h lr4 restore 3      ./h lr4 restore 7"
-    echo "  ./h lr4 def 20 [дата1 дата2 [категория]] - в.20: DROP base, восстановление из однотомного base_rar.rar, задача 1  [lab4/def_restore.bat, tasks/v20_task1.sql]"
-    echo "                                         пример: ./h lr4 def 20      ./h lr4 def 20 21.08.2020 20.08.2023 мебель"
-    echo "  ./h lr4 def 22 [год1 год2 [время года]] - в.22: DROP base, восстановление из многотомного base_rarM.part*.rar, задача 2  [lab4/def_restore.bat, tasks/v22_task2.sql]"
-    echo "                                         пример: ./h lr4 def 22      ./h lr4 def 22 2018 2022 зима"
-    echo "  (каталог копий по умолч. lab4/work; база по умолч. base, настройки - lab4/config.bat)"
+help_backup() {
+    echo "================== Резервное копирование: РЕЗЕРВНОЕ КОПИРОВАНИЕ =================="
+    echo "  ./h backup all [20|22 [каталог]] - пп. 1-10 целиком -> results/backup_vNN_protocol.txt  [backup/run_all.bat]"
+    echo "                                         пример: ./h backup all 20      ./h backup all 22 D:/BACKUP_WORK"
+    echo "  ./h backup base [база]       - создать базу (по умолч. base) из данных SALES  [backup/create_base.bat]"
+    echo "                                         пример: ./h backup base base"
+    echo "  ./h backup tasks N [база] [20|22] - контрольные задачи сценария -> taskN-01..03  [backup/tasks.bat]"
+    echo "                                         пример: ./h backup tasks 0 base 20      ./h backup tasks 0 base 22"
+    echo "  ./h backup dump1|dump2 [база] - pg_dump в файл / rar  [backup/dump-1.bat, dump-2.bat]"
+    echo "                                         пример: ./h backup dump1 base      ./h backup dump2 base"
+    echo "  ./h backup dump3 [том [база]] - pg_dump в многотомный rar (размер тома, по умолч. 8k)  [backup/dump-3.bat]"
+    echo "                                         пример: ./h backup dump3 10k base"
+    echo "  ./h backup dumpn N [база]  - pg_dump в rar ровно из N томов (N=1 - однотомный base_rar.rar)  [backup/dump-n.bat]"
+    echo "                                         пример: ./h backup dumpn 3      ./h backup dumpn 1 base"
+    echo "  --- проверка восстановления: удалить базу и восстановить из архива, задача сценария (backup/def_restore.bat) ---"
+    echo "  ./h backup drop [база]     - удалить базу (по умолч. base): DROP DATABASE ... WITH (FORCE)  [backup/drop.bat]"
+    echo "                                         пример: ./h backup drop      ./h backup drop base"
+    echo "  ./h backup restore N [база] - восстановить базу из N-томного rar-архива (N - любое): N=1 - base_rar.rar, N>=2 - base_rarM.part1..N.rar; нет архива из N томов - имеющийся перепаковывается  [backup/restore.bat]"
+    echo "                                         пример: ./h backup restore 1      ./h backup restore 3      ./h backup restore 7"
+    echo "  ./h backup def 20 [дата1 дата2 [категория]] - в.20: DROP base, восстановление из однотомного base_rar.rar, задача 1  [backup/def_restore.bat, tasks/v20_task1.sql]"
+    echo "                                         пример: ./h backup def 20      ./h backup def 20 21.08.2020 20.08.2023 мебель"
+    echo "  ./h backup def 22 [год1 год2 [время года]] - в.22: DROP base, восстановление из многотомного base_rarM.part*.rar, задача 2  [backup/def_restore.bat, tasks/v22_task2.sql]"
+    echo "                                         пример: ./h backup def 22      ./h backup def 22 2018 2022 зима"
+    echo "  (каталог копий по умолч. backup/work; база по умолч. base, настройки - backup/config.bat)"
 }
 
 help_sku() {
     printf '%s\n' '  ./h sku install путь_к_DLL  - подключить нормализацию артикула на C'
 }
 
-help_lr6() {
-    echo "================== ЛР6: КОПИРОВАНИЕ В MS SQL SERVER =================="
-    echo "  ./h lr6 setup             - проверка сервера (база NEW1, таблица temp1)  [lab6/s_TCP.bat + lab6/SETUP/*]"
-    echo "  ./h lr6 sel2              - собрать фильтр sel2.exe  [lab6/COPY/make_sel2.bat]"
-    echo "  ./h lr6 createdb          - создать базу SALES в MS SQL Server  [lab6/COPY/create_DB]"
-    echo "  ./h lr6 copy              - скопировать все таблицы sales из PostgreSQL  [lab6/COPY/copy_to_MS_SQL.bat]"
-    echo "  ./h lr6 disp              - проверить скопированные таблицы  [lab6/COPY/disp.bat]"
-    echo "  ./h lr6 v20|v22 1|2 [параметры] - задания сценария в MS SQL Server (параметры - как ./h v20|v22)  [lab6/tasks/vNN_taskN.sql]"
-    echo "                                         пример: ./h lr6 v20 1 21.08.2020 20.08.2023 мебель      ./h lr6 v20 2 2019 2023 пн"
-    echo "                                                 ./h lr6 v22 1 01.07.2019 30.06.2023 \"ООО Турман\"      ./h lr6 v22 2 2018 2022 зима"
-    echo "  ./h lr6 console           - консоль sqlcmd  [lab6/s0.bat]"
-    echo "  ./h lr6 def 20|22   - выполнить все этапы (20: КАТЕГОРИЯ, 22: КЛИЕНТ)  [lab6/def/def_z_all.bat]"
-    echo "  ./h lr6 def drop [20|22] - удалить таблицу сценария в MS SQL Server  [lab6/def/def_z1_drop.bat]"
-    echo "  ./h lr6 def dump [20|22] - выгрузить структуру и данные из PostgreSQL с актом времени  [lab6/def/def_z2_dump.bat]"
-    echo "  ./h lr6 def create [20|22] - создать и заполнить таблицу, вывести данные и число строк  [lab6/def/def_z3_create.bat]"
-    echo "  ./h lr6 def count [20|22] - показать число строк в PostgreSQL и MS SQL Server  [lab6/def/def_z3_count.bat]"
-    echo "  ./h lr6 def rollback 20|22 - восстановить SALES из копии перед удалением  [lab6/def/def_snapshot.bat]"
-    echo "  ./h lr6 def restore - перекопировать все таблицы из PostgreSQL в MS SQL Server  [lab6/def/def_restore.bat]"
+help_migration() {
+    echo "================== Миграция: КОПИРОВАНИЕ В MS SQL SERVER =================="
+    echo "  ./h migration setup             - проверка сервера (база NEW1, таблица temp1)  [migration/s_TCP.bat + migration/SETUP/*]"
+    echo "  ./h migration sel2              - собрать фильтр sel2.exe  [migration/COPY/make_sel2.bat]"
+    echo "  ./h migration createdb          - создать базу SALES в MS SQL Server  [migration/COPY/create_DB]"
+    echo "  ./h migration copy              - скопировать все таблицы sales из PostgreSQL  [migration/COPY/copy_to_MS_SQL.bat]"
+    echo "  ./h migration disp              - проверить скопированные таблицы  [migration/COPY/disp.bat]"
+    echo "  ./h migration v20|v22 1|2 [параметры] - задания сценария в MS SQL Server (параметры - как ./h v20|v22)  [migration/tasks/vNN_taskN.sql]"
+    echo "                                         пример: ./h migration v20 1 21.08.2020 20.08.2023 мебель      ./h migration v20 2 2019 2023 пн"
+    echo "                                                 ./h migration v22 1 01.07.2019 30.06.2023 \"ООО Турман\"      ./h migration v22 2 2018 2022 зима"
+    echo "  ./h migration console           - консоль sqlcmd  [migration/s0.bat]"
+    echo "  ./h migration def 20|22   - выполнить все этапы (20: КАТЕГОРИЯ, 22: КЛИЕНТ)  [migration/def/def_z_all.bat]"
+    echo "  ./h migration def drop [20|22] - удалить таблицу сценария в MS SQL Server  [migration/def/def_z1_drop.bat]"
+    echo "  ./h migration def dump [20|22] - выгрузить структуру и данные из PostgreSQL с актом времени  [migration/def/def_z2_dump.bat]"
+    echo "  ./h migration def create [20|22] - создать и заполнить таблицу, вывести данные и число строк  [migration/def/def_z3_create.bat]"
+    echo "  ./h migration def count [20|22] - показать число строк в PostgreSQL и MS SQL Server  [migration/def/def_z3_count.bat]"
+    echo "  ./h migration def rollback 20|22 - восстановить SALES из копии перед удалением  [migration/def/def_snapshot.bat]"
+    echo "  ./h migration def restore - перекопировать все таблицы из PostgreSQL в MS SQL Server  [migration/def/def_restore.bat]"
 }
 
-help_lr7() {
-    echo "================== ЛР7: ПРЕДСТАВЛЕНИЯ И ФУНКЦИИ MS SQL SERVER =================="
-    echo "  ./h lr7 rollback          - восстановить SALES из копии перед lr7 create  [lab6/def/def_snapshot.bat]"
-    echo "  ./h lr7 create            - создать представления и функции  [lab7/create_objects.sql]"
-    echo "  ./h lr7 1 [D1 D2 P M [N]] - премия сотрудников (N - имя сотрудника)  [lab7/calculate1.sql]"
-    echo "                                         пример: ./h lr7 1 01.01.2021 30.06.2021 8.5 10.5 Андрей"
-    echo "  ./h lr7 2 [D1 D2 alpha [G]] - затраты на хранение (G - товар)  [lab7/calculate2.sql]"
-    echo "                                         пример: ./h lr7 2 01.01.2021 30.06.2021 0.5 плащ"
-    echo "  ./h lr7 def 20|22         - в.20: граничные значения P и M; в.22: ошибки при отрицательных P и M  [lab7/def_bonus.bat]"
+help_sql_reports() {
+    echo "================== Отчёты SQL Server: ПРЕДСТАВЛЕНИЯ И ФУНКЦИИ MS SQL SERVER =================="
+    echo "  ./h sql_reports rollback          - восстановить SALES из копии перед sql_reports create  [migration/def/def_snapshot.bat]"
+    echo "  ./h sql_reports create            - создать представления и функции  [sql_server_reports/create_objects.sql]"
+    echo "  ./h sql_reports 1 [D1 D2 P M [N]] - премия сотрудников (N - имя сотрудника)  [sql_server_reports/calculate1.sql]"
+    echo "                                         пример: ./h sql_reports 1 01.01.2021 30.06.2021 8.5 10.5 Андрей"
+    echo "  ./h sql_reports 2 [D1 D2 alpha [G]] - затраты на хранение (G - товар)  [sql_server_reports/calculate2.sql]"
+    echo "                                         пример: ./h sql_reports 2 01.01.2021 30.06.2021 0.5 плащ"
+    echo "  ./h sql_reports def 20|22         - в.20: граничные значения P и M; в.22: ошибки при отрицательных P и M  [sql_server_reports/def_bonus.bat]"
 }
 
-help_lr8() {
-    echo "================== ЛР8: ПРОГРАММЫ С ДАННЫМИ MS SQL SERVER =================="
-    echo "  ./h lr8 build [файл.cs]   - компиляция программы C# сценария 20 (по умолч. Lab08.cs)  [lab8/v20/cs.bat]"
-    echo "                                         пример: ./h lr8 build Lab08.cs"
-    echo "  ./h lr8 20 [D1 D2 [категория]] - в.20 (C#): продажи (шт) по категории и кварталу  [lab8/v20/run.bat]"
-    echo "                                         пример: ./h lr8 20 01.07.2019 30.06.2023 мебель"
-    echo "  ./h lr8 22 [D1 D2 [поставщик]] - в.22 (Python): затраты клиентов по поставщику и декаде  [lab8/v22/run.bat]"
-    echo "                                         пример: ./h lr8 22 01.10.2021 31.01.2024 \"ООО Турман\""
+help_clients() {
+    echo "================== Приложения: ПРОГРАММЫ С ДАННЫМИ MS SQL SERVER =================="
+    echo "  ./h clients build [файл.cs]   - компиляция программы C# (по умолч. SalesReport.cs)  [clients/dotnet/cs.bat]"
+    echo "                                         пример: ./h clients build SalesReport.cs"
+    echo "  ./h clients dotnet [D1 D2 [категория]] - C#: продажи (шт) по категории и кварталу  [clients/dotnet/run.bat]"
+    echo "                                         пример: ./h clients dotnet 01.07.2019 30.06.2023 мебель"
+    echo "  ./h clients python [D1 D2 [поставщик]] - Python: затраты клиентов по поставщику и декаде  [clients/python/run.bat]"
+    echo "                                         пример: ./h clients python 01.10.2021 31.01.2024 \"ООО Турман\""
 }
 
 help_taxi() { show_menu; }
@@ -383,11 +383,11 @@ show_short() {
     echo "  ./h short sales       - SALES: загрузка данных, отчёты и сетевой доступ"
     echo "  ./h short indexes       - Индексы и замеры: объёмная БД, индексы, EXPLAIN и сравнение планов запросов (indexes ..., indexes def ...)"
     echo "  ./h short catalog   - упаковки и точный пересчёт единиц"
-    echo "  ./h short lr4       - ЛР4: резервное копирование и защита ЛР4 (lr4 ..., lr4 def ...)"
+    echo "  ./h short backup       - Резервное копирование и проверка восстановления"
     echo "  ./h short sku       - нормализация артикулов на C"
-    echo "  ./h short lr6       - ЛР6: копирование в MS SQL Server и защита ЛР6 (lr6 ..., lr6 def ...)"
-    echo "  ./h short lr7       - ЛР7: представления, функции и защита ЛР7 (lr7 ..., lr7 def ...)"
-    echo "  ./h short lr8       - ЛР8: программы с данными MS SQL Server (lr8 ...)"
+    echo "  ./h short migration       - Перенос SALES в SQL Server и сверка результатов"
+    echo "  ./h short sql_reports       - Премии сотрудников и стоимость хранения в SQL Server"
+    echo "  ./h short clients       - Приложения: программы с данными MS SQL Server (clients ...)"
     echo "  ./h short taxi      - база SALES: аналоги команд TAXI-db (01 ... 204)  [helper/menu.txt]"
     echo "  ./h short sql       - запуск SQL-файлов, консоль psql, дерево проекта (файл.sql, psql, tree)"
     echo ""
@@ -397,7 +397,6 @@ show_short() {
 }
 
 if [ "$1" = "short" ]; then
-    [[ "$2" =~ ^[4678]$ ]] && set -- "$1" "lr$2"
     if [ -z "$2" ]; then
         show_short
     elif declare -F "help_$2" >/dev/null; then
@@ -431,15 +430,15 @@ full_help() {
     echo ""
     help_catalog
     echo ""
-    help_lr4
+    help_backup
     echo ""
     help_sku
     echo ""
-    help_lr6
+    help_migration
     echo ""
-    help_lr7
+    help_sql_reports
     echo ""
-    help_lr8
+    help_clients
     help_taxi
     echo ""
     help_sql
@@ -635,63 +634,63 @@ case "$1" in
             *) echo "ОШИБКА: ./h catalog install|check"; exit 1 ;;
         esac
         ;;
-    # ------------------------------ ЛР4 ------------------------------
-    lr4)
+    # ------------------------------ Резервное копирование ------------------------------
+    backup)
         case "$2" in
             all)
                 v=${3:-20}; need_variant "$v"
-                [ -n "$4" ] && export LR4_WORK="$(cygpath -w "$4")"
-                bat lab4/run_all.bat "$v" 2>&1 | perl helper/fixenc.pl | tee "results/lr4_v${v}_protocol.txt"
+                [ -n "$4" ] && export BACKUP_WORK="$(cygpath -w "$4")"
+                bat backup/run_all.bat "$v" 2>&1 | perl helper/fixenc.pl | tee "results/backup_v${v}_protocol.txt"
                 ;;
             base)
-                [ -n "$3" ] && export LR4_BASE="$3"
-                bat lab4/create_base.bat 2>&1 | perl helper/fixenc.pl
+                [ -n "$3" ] && export BACKUP_BASE="$3"
+                bat backup/create_base.bat 2>&1 | perl helper/fixenc.pl
                 ;;
             tasks)
-                if [ -z "$3" ]; then echo "Использование: ./h lr4 tasks N [база] [20|22]"; exit 1; fi
+                if [ -z "$3" ]; then echo "Использование: ./h backup tasks N [база] [20|22]"; exit 1; fi
                 # необязательные параметры в любом порядке: 20|22 - сценарий, иначе - база
                 db=""
                 for a in "$4" "$5"; do
                     case "$a" in
                         '') ;;
-                        20|22) export LR4_VARIANT="$a" ;;
+                        20|22) export BACKUP_VARIANT="$a" ;;
                         *) if [ -n "$db" ]; then echo "ОШИБКА: две базы ($db, $a) - укажите базу и сценарий 20|22"; exit 1; fi
                            db="$a" ;;
                     esac
                 done
-                bat lab4/tasks.bat "$3" "$db"
+                bat backup/tasks.bat "$3" "$db"
                 ;;
             dump1|dump2)
-                [ -n "$3" ] && export LR4_BASE="$3"
-                bat "lab4/dump-${2#dump}.bat"
+                [ -n "$3" ] && export BACKUP_BASE="$3"
+                bat "backup/dump-${2#dump}.bat"
                 ;;
             dump3)
-                [ -n "$4" ] && export LR4_BASE="$4"
-                bat lab4/dump-3.bat "$3"
+                [ -n "$4" ] && export BACKUP_BASE="$4"
+                bat backup/dump-3.bat "$3"
                 ;;
             dumpn)
-                [ -n "$4" ] && export LR4_BASE="$4"
-                bat lab4/dump-n.bat "$3"
+                [ -n "$4" ] && export BACKUP_BASE="$4"
+                bat backup/dump-n.bat "$3"
                 ;;
             drop)
-                [ -n "$3" ] && export LR4_BASE="$3"
-                bat lab4/drop.bat 2>&1 | perl helper/fixenc.pl
+                [ -n "$3" ] && export BACKUP_BASE="$3"
+                bat backup/drop.bat 2>&1 | perl helper/fixenc.pl
                 exit "${PIPESTATUS[0]}"
                 ;;
             restore)
-                [ -n "$4" ] && export LR4_BASE="$4"
-                bat lab4/restore.bat "$3" 2>&1 | perl helper/fixenc.pl
+                [ -n "$4" ] && export BACKUP_BASE="$4"
+                bat backup/restore.bat "$3" 2>&1 | perl helper/fixenc.pl
                 exit "${PIPESTATUS[0]}"
                 ;;
-            # защита ЛР4: восстановление базы из архива сценария, затем задача с параметрами
+            # проверка восстановления: восстановление базы из архива сценария, затем задача с параметрами
             def)
                 need_variant "$3"
-                LR4_DEF_NOTASK=1 bat lab4/def_restore.bat "$3" 2>&1 | perl helper/fixenc.pl
+                BACKUP_DEF_NOTASK=1 bat backup/def_restore.bat "$3" 2>&1 | perl helper/fixenc.pl
                 [ "${PIPESTATUS[0]}" = 0 ] || exit 1
                 t=1; [ "$3" = 22 ] && t=2
-                PGDATABASE=${LR4_BASE:-base} run "tasks/v$3_task$t.sql" "$4" "$5" "$6"
+                PGDATABASE=${BACKUP_BASE:-base} run "tasks/v$3_task$t.sql" "$4" "$5" "$6"
                 ;;
-            *) echo "ОШИБКА: ./h lr4 all|base|tasks|dump1|dump2|dump3|dumpn|drop|restore|def"; exit 1 ;;
+            *) echo "ОШИБКА: ./h backup all|base|tasks|dump1|dump2|dump3|dumpn|drop|restore|def"; exit 1 ;;
         esac
         ;;
 
@@ -703,23 +702,23 @@ case "$1" in
         RUN_STOP=1 run sku_extension/install.sql "$3"
         exit $?
         ;;
-    # ------------------------------ ЛР6 ------------------------------
-    lr6)
+    # ------------------------------ Миграция ------------------------------
+    migration)
         case "$2" in
             setup)
                 for f in create_DB create_temp1 insert_temp1 select_from_temp1; do
-                    bat lab6/s_TCP.bat "lab6\\SETUP\\$f"
+                    bat migration/s_TCP.bat "migration\\SETUP\\$f"
                 done
                 ;;
-            sel2)     bat lab6/COPY/make_sel2.bat ;;
-            createdb) bat lab6/s_TCP.bat 'lab6\COPY\create_DB' ;;
-            copy)     bat lab6/COPY/copy_to_MS_SQL.bat 2>&1 | perl helper/fixenc.pl ;;
-            disp)     bat lab6/COPY/disp.bat ;;
+            sel2)     bat migration/COPY/make_sel2.bat ;;
+            createdb) bat migration/s_TCP.bat 'migration\COPY\create_DB' ;;
+            copy)     bat migration/COPY/copy_to_MS_SQL.bat 2>&1 | perl helper/fixenc.pl ;;
+            disp)     bat migration/COPY/disp.bat ;;
             v20|v22)
                 need_task "$3"
-                bat lab6/s.bat "lab6\\tasks\\$2_task$3.sql" "$4" "$5" "$6"
+                bat migration/s.bat "migration\\tasks\\$2_task$3.sql" "$4" "$5" "$6"
                 ;;
-            console)  bat lab6/s0.bat ;;
+            console)  bat migration/s0.bat ;;
             def)
                 case "$3" in
                     20|22) file=def_z_all ;;
@@ -729,47 +728,47 @@ case "$1" in
                     count) file=def_z3_count ;;
                     rollback)
                         need_variant "$4"
-                        bat lab6/def/def_snapshot.bat rollback "$4" 2>&1 | perl helper/fixenc.pl
+                        bat migration/def/def_snapshot.bat rollback "$4" 2>&1 | perl helper/fixenc.pl
                         exit "${PIPESTATUS[0]}"
                         ;;
                     restore) file=def_restore ;;
-                    *) echo "ОШИБКА: ./h lr6 def 20|22|drop|dump|create|count|restore|rollback"; exit 1 ;;
+                    *) echo "ОШИБКА: ./h migration def 20|22|drop|dump|create|count|restore|rollback"; exit 1 ;;
                 esac
                 variant=${4:-20}
                 [[ "$3" == 20 || "$3" == 22 ]] && variant=$3
-                bat "lab6/def/$file.bat" "$variant" 2>&1 | perl helper/fixenc.pl
+                bat "migration/def/$file.bat" "$variant" 2>&1 | perl helper/fixenc.pl
                 exit "${PIPESTATUS[0]}"
                 ;;
-            *) echo "ОШИБКА: ./h lr6 setup|sel2|createdb|copy|disp|v20|v22|console|def"; exit 1 ;;
+            *) echo "ОШИБКА: ./h migration setup|sel2|createdb|copy|disp|v20|v22|console|def"; exit 1 ;;
         esac
         ;;
 
-    # ------------------------------ ЛР7 ------------------------------
-    lr7)
+    # ------------------------------ Отчёты SQL Server ------------------------------
+    sql_reports)
         case "$2" in
             rollback)
-                bat lab6/def/def_snapshot.bat rollback lr7 2>&1 | perl helper/fixenc.pl
+                bat migration/def/def_snapshot.bat rollback sql_reports 2>&1 | perl helper/fixenc.pl
                 exit "${PIPESTATUS[0]}"
                 ;;
-            create) bat lab7/s.bat 'lab7\create_objects.sql' ;;
-            1)      bat lab7/s.bat 'lab7\calculate1.sql' "$3" "$4" "$5" "$6" "$7" ;;
-            2)      bat lab7/s.bat 'lab7\calculate2.sql' "$3" "$4" "$5" "$6" ;;
+            create) bat sql_server_reports/s.bat 'sql_server_reports\create_objects.sql' ;;
+            1)      bat sql_server_reports/s.bat 'sql_server_reports\calculate1.sql' "$3" "$4" "$5" "$6" "$7" ;;
+            2)      bat sql_server_reports/s.bat 'sql_server_reports\calculate2.sql' "$3" "$4" "$5" "$6" ;;
             def)
                 need_variant "$3"
-                bat lab7/def_bonus.bat "$3" 2>&1 | perl helper/fixenc.pl
+                bat sql_server_reports/def_bonus.bat "$3" 2>&1 | perl helper/fixenc.pl
                 exit "${PIPESTATUS[0]}"
                 ;;
-            *) echo "ОШИБКА: ./h lr7 create|1|2|def|rollback"; exit 1 ;;
+            *) echo "ОШИБКА: ./h sql_reports create|1|2|def|rollback"; exit 1 ;;
         esac
         ;;
 
-    # ------------------------------ ЛР8 ------------------------------
-    lr8)
+    # ------------------------------ Приложения ------------------------------
+    clients)
         case "$2" in
-            build) bat lab8/v20/cs.bat "$3" 2>&1 | FIXENC_CP=cp866 perl helper/fixenc.pl ;;
-            20)    shift 2; bat lab8/v20/run.bat "$@" ;;
-            22)    shift 2; bat lab8/v22/run.bat "$@" ;;
-            *) echo "ОШИБКА: ./h lr8 build|20|22"; exit 1 ;;
+            build) bat clients/dotnet/cs.bat "$3" 2>&1 | FIXENC_CP=cp866 perl helper/fixenc.pl ;;
+            dotnet) shift 2; bat clients/dotnet/run.bat "$@" ;;
+            python) shift 2; bat clients/python/run.bat "$@" ;;
+            *) echo "ОШИБКА: ./h clients build|dotnet|python"; exit 1 ;;
         esac
         ;;
 

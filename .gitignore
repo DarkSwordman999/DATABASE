@@ -4,12 +4,12 @@
 .idea/
 # локальные продукты сборки модуля артикулов
 build/
-lab4/work/
-# выгрузки ЛР6 (pg_dump_data.bat, pg_dump_str.bat) и собранный sel2.exe
-lab6/COPY/d_*.txt
-lab6/COPY/cr_*.txt
-lab6/COPY/*.exe
-lab6/def/work/
-# программа ЛР8 (собирается lab8/v20/cs.bat)
-lab8/v20/*.exe
+backup/work/
+# выгрузки Миграция (pg_dump_data.bat, pg_dump_str.bat) и собранный sel2.exe
+migration/COPY/d_*.txt
+migration/COPY/cr_*.txt
+migration/COPY/*.exe
+migration/def/work/
+# программа Приложения (собирается clients/dotnet/cs.bat)
+clients/dotnet/*.exe
 __pycache__/
