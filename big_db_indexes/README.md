@@ -4,9 +4,9 @@
 
 [← к общему описанию проекта](../README.md)
 
-## Варианты
+## Сценарии
 
-| | Вариант 20 | Вариант 22 |
+| | Сценарий 20 | Сценарий 22 |
 |---|---|---|
 | Таблица-справочник | `ТОВАР` | `МАГАЗИН` |
 | Поле-ссылка в `ПРОДАЖА` | `товар` | `магазин` |
@@ -19,8 +19,8 @@
 | [`add_data.sql`](add_data.sql) | `ПРОДАЖА`: N псевдослучайных записей (по умолчанию 2 000 000) |
 | [`restore_sales.sql`](restore_sales.sql) | вернуть 1000 записей SALES |
 | [`tablespace.sql`](tablespace.sql) | вынести `ПРОДАЖА` в табличное пространство (по умолчанию `D:/PG_TBS`) |
-| [`config.sql`](config.sql), [`v20_config.sql`](v20_config.sql), [`v22_config.sql`](v22_config.sql) | настройки варианта: справочник, поле-ссылка, условие |
-| [`v20_query.sql`](v20_query.sql), [`v22_query.sql`](v22_query.sql) | запрос (*) варианта |
+| [`config.sql`](config.sql), [`v20_config.sql`](v20_config.sql), [`v22_config.sql`](v22_config.sql) | настройки сценария: справочник, поле-ссылка, условие |
+| [`v20_query.sql`](v20_query.sql), [`v22_query.sql`](v22_query.sql) | запрос (*) сценария |
 | [`time_current.sql`](time_current.sql) (`_run`, `_rep`) | время по `CURRENT_TIME`, N замеров |
 | [`time_timing.sql`](time_timing.sql) (`_rep`) | время по `\timing on`, N замеров |
 | [`idx_names.sql`](idx_names.sql), [`idx_1.sql`](idx_1.sql), [`idx_0.sql`](idx_0.sql) | показать / создать (btree или hash) / удалить индекс `ПРОДАЖА` по полю-ссылке |
@@ -55,7 +55,7 @@
 
 ## 🛡️ Сравнение планов запросов (`def_*.sql`)
 
-| | Вариант 20 | Вариант 22 |
+| | Сценарий 20 | Сценарий 22 |
 |---|---|---|
 | Запрос 1) | суммарная выручка двух поставщиков с заданными именами | суммарная выручка от продажи товаров категории |
 | Задание 2 | без индексов в `ПРОДАЖА`, `ТОВАР`, `ПОСТАВЩИК`: показ «индексов 0» и проверка плана — индексы не используются; 5 замеров, минимум | только `ПРОДАЖА(товар)` btree, 5 замеров, минимум |
@@ -70,12 +70,12 @@
 ./help indexes def restore                              # после защиты: вернуть PRIMARY KEY
 ```
 
-Варианты независимы: индексы задания 3 называются `def20_*` и `def22_*`, и любая команда варианта сама удаляет индексы другого варианта ([`def_config.sql`](def_config.sql)) — таблицы `ПРОДАЖА` и `ТОВАР` общие. Индексы планировщик не использует: условие отбирает 40–50 % строк `ПРОДАЖА`, поэтому Parallel Seq Scan + Hash Join дешевле; это показывает проверка плана [`def_plan_check.sql`](def_plan_check.sql).
+Сценарии независимы: индексы задания 3 называются `def20_*` и `def22_*`, и любая команда сценария сама удаляет индексы другого сценария ([`def_config.sql`](def_config.sql)) — таблицы `ПРОДАЖА` и `ТОВАР` общие. Индексы планировщик не использует: условие отбирает 40–50 % строк `ПРОДАЖА`, поэтому Parallel Seq Scan + Hash Join дешевле; это показывает проверка плана [`def_plan_check.sql`](def_plan_check.sql).
 
 | Файл | Назначение |
 |---|---|
 | [`def_z_all.sql`](def_z_all.sql), [`def_z1_query.sql`](def_z1_query.sql), [`def_z2_noidx.sql`](def_z2_noidx.sql), [`def_z3_idx.sql`](def_z3_idx.sql) | задания 1–3 и итоговое сравнение |
-| [`def_config.sql`](def_config.sql), [`def_check_args.sql`](def_check_args.sql) | параметры варианта и их проверка, удаление индексов другого варианта |
+| [`def_config.sql`](def_config.sql), [`def_check_args.sql`](def_check_args.sql) | параметры сценария и их проверка, удаление индексов другого сценария |
 | [`def_v20_query.sql`](def_v20_query.sql), [`def_v22_query.sql`](def_v22_query.sql) | запрос 1) с подставленными параметрами |
 | [`def_time_run.sql`](def_time_run.sql), [`def_time_table.sql`](def_time_table.sql), [`def_plan_check.sql`](def_plan_check.sql) | замер, таблица замеров с минимумом, узлы плана и индексы |
 | [`def_drop_all.sql`](def_drop_all.sql), [`def_idx_add.sql`](def_idx_add.sql), [`def_idx_drop.sql`](def_idx_drop.sql), [`def_show_idx.sql`](def_show_idx.sql), [`def_indexes.sql`](def_indexes.sql), [`def_restore.sql`](def_restore.sql) | работа с индексами и восстановление PRIMARY KEY |

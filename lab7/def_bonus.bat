@@ -12,7 +12,7 @@ if "%~1"=="20" (
     exit /b 0
 )
 if not "%~1"=="22" (
-    echo ОШИБКА: укажите вариант 20 или 22.
+    echo ОШИБКА: укажите сценарий 20 или 22.
     exit /b 1
 )
 set "LOG=%TEMP%\sales-lr7-%RANDOM%-%RANDOM%.tmp"

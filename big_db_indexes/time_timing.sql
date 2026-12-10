@@ -8,7 +8,7 @@
 \if :{?arg2} \else \set arg2 '' \endif
 SELECT CASE WHEN :'arg2' ~ '^[1-9][0-9]*$' THEN :'arg2' ELSE '5' END AS runs \gset
 \echo
-\echo '=== «Индексы и замеры» / Вариант' :variant '/ Этап 2б: psql timing ==='
+\echo '=== «Индексы и замеры» / Сценарий' :variant '/ Этап 2б: psql timing ==='
 \echo '--- результат запроса (*), файл' :query_path '---'
 \ir :query_file
 \echo '---' :runs 'замеров (вывод строк отключён) ---'

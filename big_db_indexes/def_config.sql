@@ -1,4 +1,4 @@
--- Сравнение планов запросов: настройки варианта по первому параметру (20 или 22, по умолчанию 20)
+-- Сравнение планов запросов: настройки сценария по первому параметру (20 или 22, по умолчанию 20)
 -- arg2, arg3 - параметры запроса: в.20 - названия двух поставщиков, в.22 - категория товара
 -- Пример: ./help indexes def 20 1 "ООО Турман" "ЧП Загорье"  (arg1 = 20, arg2, arg3 - поставщики)
 -- Результат: variant, is_v20, p1, p2, tbls (таблицы запроса), q (текст запроса),
@@ -64,8 +64,8 @@ SELECT count(*) < 100000 AS small FROM ПРОДАЖА \gset
 \if :small
     \echo 'ВНИМАНИЕ: в ПРОДАЖА меньше 100 000 записей - сначала ./help indexes gen (2 млн записей)'
 \endif
--- Независимость вариантов: таблицы ПРОДАЖА и ТОВАР общие, поэтому индексы другого варианта
--- (def22_* для в.20, def20_* для в.22) и прежние zas_* удаляются перед любой командой варианта
+-- Независимость сценариев: таблицы ПРОДАЖА и ТОВАР общие, поэтому индексы другого сценария
+-- (def22_* для в.20, def20_* для в.22) и прежние zas_* удаляются перед любой командой сценария
 SELECT coalesce(string_agg(ic.relname, ', ' ORDER BY ic.relname), '') AS other_idx
   FROM pg_index i
        JOIN pg_class t  ON t.oid = i.indrelid
@@ -75,7 +75,7 @@ SELECT coalesce(string_agg(ic.relname, ', ' ORDER BY ic.relname), '') AS other_i
         OR (ic.relname LIKE 'def__\_%' AND ic.relname NOT LIKE 'def' || :'variant' || '\_%')) \gset
 SELECT :'other_idx' <> '' AS has_other \gset
 \if :has_other
-    \echo 'Удалены индексы другого варианта:' :other_idx
+    \echo 'Удалены индексы другого сценария:' :other_idx
     SELECT set_config('def.other', :'other_idx', false) AS none \gset
     DO $$
     DECLARE n text;

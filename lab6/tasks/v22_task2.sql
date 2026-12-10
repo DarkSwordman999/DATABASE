@@ -1,5 +1,5 @@
 -- =====================================================================
--- ЛР6, вариант 22, задание 2 (T-SQL, MS SQL Server) - аналог tasks/v22_task2.sql SALES
+-- ЛР6, сценарий 22, задание 2 (T-SQL, MS SQL Server) - аналог tasks/v22_task2.sql SALES
 -- Величина:  сумма затрат клиентов (количество × цена2 - стоимость покупок)
 -- Период:    [2018, 2022] (годы)
 -- Признак 1: время года (зима, весна, лето, осень);  Признак 2: пол клиента
@@ -13,7 +13,7 @@ DECLARE @y1     int          = CAST(COALESCE(NULLIF(SUBSTRING(N'$(arg1)', 2, 100
 DECLARE @y2     int          = CAST(COALESCE(NULLIF(SUBSTRING(N'$(arg2)', 2, 100), N''), N'2022') AS int);
 DECLARE @season nvarchar(10) = NULLIF(SUBSTRING(N'$(arg3)', 2, 100), N'');
 
-PRINT N'=== Вариант 22 / Задание 2 (MS SQL Server) ===';
+PRINT N'=== Сценарий 22 / Задание 2 (MS SQL Server) ===';
 PRINT N'Сумма затрат клиентов (ден. ед.) по времени года и полу клиента';
 PRINT N'Период: ' + CAST(@y1 AS nvarchar(4)) + N' - ' + CAST(@y2 AS nvarchar(4));
 PRINT N'Время года: ' + COALESCE(@season, N'все сезоны');

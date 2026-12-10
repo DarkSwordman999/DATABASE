@@ -1,5 +1,5 @@
 -- =====================================================================
--- ЛР6, вариант 20, задание 1 (T-SQL, MS SQL Server) - аналог tasks/v20_task1.sql SALES
+-- ЛР6, сценарий 20, задание 1 (T-SQL, MS SQL Server) - аналог tasks/v20_task1.sql SALES
 -- Величина:  сумма объёма поставок в денежном выражении (количество × цена1)
 -- Период:    [21.08.2020, 20.08.2023]
 -- Признак 1: категория товара;  Признак 2: квартал (1-й, ..., 4-й)
@@ -13,7 +13,7 @@ DECLARE @d1  date         = CONVERT(date, COALESCE(NULLIF(SUBSTRING(N'$(arg1)', 
 DECLARE @d2  date         = CONVERT(date, COALESCE(NULLIF(SUBSTRING(N'$(arg2)', 2, 100), N''), N'20.08.2023'), 104);
 DECLARE @cat nvarchar(20) = NULLIF(SUBSTRING(N'$(arg3)', 2, 100), N'');
 
-PRINT N'=== Вариант 20 / Задание 1 (MS SQL Server) ===';
+PRINT N'=== Сценарий 20 / Задание 1 (MS SQL Server) ===';
 PRINT N'Сумма объёма поставок (ден. ед.) по категории товара и кварталу';
 PRINT N'Период: ' + CONVERT(nvarchar(10), @d1, 104) + N' - ' + CONVERT(nvarchar(10), @d2, 104);
 PRINT N'Категория товара: ' + COALESCE(@cat, N'все категории');

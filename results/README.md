@@ -11,5 +11,5 @@
 | [`lr4_v20_protocol.txt`](lr4_v20_protocol.txt), [`lr4_v22_protocol.txt`](lr4_v22_protocol.txt) | [ЛР4](../lab4) — копирование и восстановление, пп. 1–10, сравнение `fc` | `./help lr4 all 20\|22` |
 | [`lr4/v20/`](lr4/v20), [`lr4/v22/`](lr4/v22) | ЛР4 — результаты контрольных задач `task0-01..03` до копирования | `./help lr4 tasks 0` |
 | [`lr6_results.txt`](lr6_results.txt) | [ЛР6](../lab6) — задания на T-SQL и число строк после переноса | `./help lr6 …` |
-| [`lr7_v20_results.txt`](lr7_v20_results.txt), [`lr7_v22_results.txt`](lr7_v22_results.txt) | [ЛР7](../lab7) — премия и затраты на хранение с параметрами варианта | `./help lr7 1\|2 …` |
+| [`lr7_v20_results.txt`](lr7_v20_results.txt), [`lr7_v22_results.txt`](lr7_v22_results.txt) | [ЛР7](../lab7) — премия и затраты на хранение с параметрами сценария | `./help lr7 1\|2 …` |
 | [`lr8_v20_results.txt`](lr8_v20_results.txt), [`lr8_v22_results.txt`](lr8_v22_results.txt) | [ЛР8](../lab8) — программы C# и Python | `./help lr8 20\|22 …` |

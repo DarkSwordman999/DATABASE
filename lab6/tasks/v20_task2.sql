@@ -1,5 +1,5 @@
 -- =====================================================================
--- ЛР6, вариант 20, задание 2 (T-SQL, MS SQL Server) - аналог tasks/v20_task2.sql SALES
+-- ЛР6, сценарий 20, задание 2 (T-SQL, MS SQL Server) - аналог tasks/v20_task2.sql SALES
 -- Величина:  количество проданных товаров (шт)
 -- Период:    [2019, 2023] (годы)
 -- Признак 1: день недели (пн, вт, ..., вс);  Признак 2: район расположения поставщика
@@ -14,7 +14,7 @@ DECLARE @y1  int         = CAST(COALESCE(NULLIF(SUBSTRING(N'$(arg1)', 2, 100), N
 DECLARE @y2  int         = CAST(COALESCE(NULLIF(SUBSTRING(N'$(arg2)', 2, 100), N''), N'2023') AS int);
 DECLARE @day nvarchar(2) = NULLIF(SUBSTRING(N'$(arg3)', 2, 100), N'');
 
-PRINT N'=== Вариант 20 / Задание 2 (MS SQL Server) ===';
+PRINT N'=== Сценарий 20 / Задание 2 (MS SQL Server) ===';
 PRINT N'Количество проданных товаров (шт) по дню недели и району поставщика';
 PRINT N'Период: ' + CAST(@y1 AS nvarchar(4)) + N' - ' + CAST(@y2 AS nvarchar(4));
 PRINT N'День недели: ' + COALESCE(@day, N'все дни');

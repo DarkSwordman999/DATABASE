@@ -1,11 +1,11 @@
--- Сравнение планов запросов: удаление индексов задания 3 своего варианта (def20_* / def22_*) с таблиц запроса;
+-- Сравнение планов запросов: удаление индексов задания 3 своего сценария (def20_* / def22_*) с таблиц запроса;
 -- прочие индексы и PRIMARY KEY не трогаются (все индексы удаляет def_drop_all.sql в заданиях 2 и 3)
 -- Запуск: ./help indexes def 20|22 idx_drop
 -- Пример: ./help indexes def 20 idx_drop      ./help indexes def 22 idx_drop
 \set QUIET on
 \ir def_config.sql
 \set QUIET off
-\set msg 'Вариант ' :variant ': удаление индексов задания 3 (def' :variant '_*) с таблиц ' :tbls
+\set msg 'Сценарий ' :variant ': удаление индексов задания 3 (def' :variant '_*) с таблиц ' :tbls
 \echo :msg
 SELECT set_config('def.tables', :'tbls', false) AS none,
        set_config('def.own', 'def' || :'variant' || '\_%', false) AS none2 \gset

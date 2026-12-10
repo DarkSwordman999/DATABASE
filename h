@@ -1,8 +1,8 @@
 #!/bin/bash
 # =====================================================================
-#  h - запуск задач и лабораторных работ ПАБД (база SALES), варианты 20 и 22
+#  h - сценарии работы с торговой базой SALES
 #  Работает в Git Bash под Windows из корня проекта: ./h <команда> [параметры]
-#  PostgreSQL - через psql, MS SQL Server (ЛР6, ЛР7) и сборка на C (ЛР5) - через .bat
+#  PostgreSQL - через psql, MS SQL Server (ЛР6, ЛР7) и сборка расширения C - через .bat
 # =====================================================================
 cd "$(dirname "$0")" || exit 1
 
@@ -59,7 +59,7 @@ set_addr() {
 
 need_variant() {
     if [ "$1" != "20" ] && [ "$1" != "22" ]; then
-        echo "ОШИБКА: Укажите вариант 20 или 22"
+        echo "ОШИБКА: Укажите сценарий 20 или 22"
         exit 1
     fi
 }
@@ -92,7 +92,7 @@ need_task() {
 param_error() {
     local v=$2 re_date='^[0-9]{2}\.[0-9]{2}\.[0-9]{4}$' re_year='^(19|20)[0-9]{2}$'
     case "$1" in
-        variant) [[ $v == 20 || $v == 22 ]] || echo "нужен вариант 20 или 22" ;;
+        variant) [[ $v == 20 || $v == 22 ]] || echo "нужен сценарий 20 или 22" ;;
         int)     [[ $v =~ ^[1-9][0-9]*$ ]] || echo "нужно целое число больше 0" ;;
         n)       [[ $v =~ ^[0-9]+$ ]] || echo "нужно целое число (0 и больше)" ;;
         *#)      [[ $v =~ ^[0-9]+$ ]] || echo "нужен код - целое число" ;;
@@ -183,16 +183,16 @@ check_cmd() {
 # справка по блокам: help_<блок> выводит один раздел (./h short <блок>), ./h - все разделы
 help_sales() {
     echo "================== SALES: БАЗА И ЗАДАНИЯ =================="
-    echo "  ./h db              - создать БД sales, таблицы и загрузить данные  [DATA/create_DB, DATA/create_tables, DATA/load_data]"
+    echo "  ./h db              - загрузить SALES в пустую базу  [DATA/bootstrap.sql]"
     echo "  ./h counts          - количество строк в таблицах  [helper/counts.sql]"
-    echo "  ./h v20 1 [дата1 дата2 [категория]]  - в.20: объём поставок по категории и кварталу  [tasks/v20_task1.sql]"
-    echo "                                         пример: ./h v20 1 01.01.2021 31.12.2022 мебель"
-    echo "  ./h v20 2 [год1 год2 [день недели]]  - в.20: продажи (шт) по дню недели и району  [tasks/v20_task2.sql]"
-    echo "                                         пример: ./h v20 2 2019 2023 пн"
-    echo "  ./h v22 1 [дата1 дата2 [поставщик]]  - в.22: выручка по поставщику и декаде  [tasks/v22_task1.sql]"
-    echo "                                         пример: ./h v22 1 01.07.2019 30.06.2023 \"ООО Турман\""
-    echo "  ./h v22 2 [год1 год2 [время года]]   - в.22: затраты клиентов по сезону и полу  [tasks/v22_task2.sql]"
-    echo "                                         пример: ./h v22 2 2018 2022 зима"
+    echo "  ./h supply-by-category [дата1 дата2 [категория]]  - объём поставок по категории и кварталу  [tasks/v20_task1.sql]"
+    echo "                                         пример: ./h supply-by-category 01.01.2021 31.12.2022 мебель"
+    echo "  ./h sales-by-weekday [год1 год2 [день недели]]  - продажи (шт) по дню недели и району  [tasks/v20_task2.sql]"
+    echo "                                         пример: ./h sales-by-weekday 2019 2023 пн"
+    echo "  ./h revenue-by-supplier [дата1 дата2 [поставщик]]  - выручка по поставщику и декаде  [tasks/v22_task1.sql]"
+    echo "                                         пример: ./h revenue-by-supplier 01.07.2019 30.06.2023 \"ООО Турман\""
+    echo "  ./h spending-by-season [год1 год2 [время года]]   - затраты клиентов по сезону и полу  [tasks/v22_task2.sql]"
+    echo "                                         пример: ./h spending-by-season 2018 2022 зима"
     echo "  ./h all             - все 4 задания с параметрами по умолчанию  [tasks/*.sql]"
     echo "  ./h sales lan         - настроить pg_hba.conf и брандмауэр для сети (от администратора)  [lan_server/setup_lan.ps1]"
     echo "  ./h sales client [адрес] сценарий [a1 a2 a3] - сценарий через s_lan.bat на сервере в сети (по умолч. postgres@192.168.0.102:5432)  [lan_server/s_lan.bat]"
@@ -200,7 +200,7 @@ help_sales() {
     echo "                                                 ./h sales client postgres@192.168.0.102:5432 tasks/v22_task1.sql 01.07.2019 30.06.2023 \"ООО Турман\""
     echo "  ./h srv [адрес] [check]   - сервер в сети PMII (по умолч. stud@192.168.1.50:5432): подключение и таблицы  [lan_server/check_server.sql]"
     echo "                                         пример: ./h srv 192.168.1.50 check"
-    echo "  ./h srv [адрес] v20|v22 1|2 [параметры] - задание варианта на сервере в сети  [tasks/vNN_taskN.sql]"
+    echo "  ./h srv [адрес] v20|v22 1|2 [параметры] - задание сценария на сервере в сети  [tasks/vNN_taskN.sql]"
     echo "                                         пример: ./h srv 192.168.1.50 v20 1 01.01.2021 31.12.2022 мебель"
     echo "                                                 ./h srv stud@192.168.1.50:5432 v22 2 2018 2022 зима"
     echo "  ./h srv [адрес] all       - проверка и все 4 задания на сервере; ./h srv [адрес] psql - консоль"
@@ -236,40 +236,31 @@ help_indexes() {
     echo "                                         пример: ./h indexes measure 20 3      ./h indexes measure 22 5"
     echo "  ./h indexes results 20|22     - показать протокол замеров  [results/indexes_vNN_results.txt]"
     echo "                                         пример: ./h indexes results 20      ./h indexes results 22"
-    echo "  (запрос (*) и настройки варианта: big_db_indexes/vNN_query.sql, big_db_indexes/vNN_config.sql, big_db_indexes/config.sql)"
-    echo "  --- сравнение планов запросов: индексы и время запроса варианта (big_db_indexes/def_*.sql) ---"
+    echo "  (запрос (*) и настройки сценария: big_db_indexes/vNN_query.sql, big_db_indexes/vNN_config.sql, big_db_indexes/config.sql)"
+    echo "  --- сравнение планов запросов: индексы и время запроса сценария (big_db_indexes/def_*.sql) ---"
     echo "  ./h indexes def 20 [all] [\"поставщик1\" \"поставщик2\"] - в.20: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]"
     echo "                                         пример: ./h indexes def 20 all \"ООО Турман\" \"ЧП Загорье\""
     echo "  ./h indexes def 22 [all] [категория]  - в.22: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]"
     echo "                                         пример: ./h indexes def 22 all мебель"
-    echo "  ./h indexes def 20|22 1 [параметры] - 1) запрос варианта и результат  [big_db_indexes/def_z1_query.sql, запрос big_db_indexes/def_vNN_query.sql]"
+    echo "  ./h indexes def 20|22 1 [параметры] - 1) запрос сценария и результат  [big_db_indexes/def_z1_query.sql, запрос big_db_indexes/def_vNN_query.sql]"
     echo "                                         пример: ./h indexes def 20 1 \"ООО Турман\" \"ЧП Загорье\"      ./h indexes def 22 1 мебель"
     echo "  ./h indexes def 20|22 2 [параметры] - 2) в.20 без индексов (показ: индексов 0, в плане не используются), в.22 с индексом ПРОДАЖА(товар) btree: 5 замеров в мс, минимум, EXPLAIN ANALYZE  [big_db_indexes/def_z2_noidx.sql, запрос big_db_indexes/def_vNN_query.sql]"
     echo "                                         пример: ./h indexes def 20 2 \"ООО Турман\" \"ЧП Загорье\"      ./h indexes def 22 2 мебель"
-    echo "  ./h indexes def 20|22 3 [параметры] - 3) индексы варианта, 5 замеров в мс, минимум, EXPLAIN ANALYZE, использование индексов в плане  [big_db_indexes/def_z3_idx.sql, запрос big_db_indexes/def_vNN_query.sql]"
+    echo "  ./h indexes def 20|22 3 [параметры] - 3) индексы сценария, 5 замеров в мс, минимум, EXPLAIN ANALYZE, использование индексов в плане  [big_db_indexes/def_z3_idx.sql, запрос big_db_indexes/def_vNN_query.sql]"
     echo "                                         пример: ./h indexes def 20 3 \"ООО Турман\" \"ЧП Загорье\"      ./h indexes def 22 3 мебель"
-    echo "  ./h indexes def 20|22 idx         - индексы таблиц запроса варианта  [big_db_indexes/def_show_idx.sql]"
+    echo "  ./h indexes def 20|22 idx         - индексы таблиц запроса сценария  [big_db_indexes/def_show_idx.sql]"
     echo "                                         пример: ./h indexes def 20 idx      ./h indexes def 22 idx"
-    echo "  ./h indexes def 20|22 idx_drop    - удалить индексы задания 3 своего варианта (def20_* / def22_*), остальные и PRIMARY KEY не трогаются  [big_db_indexes/def_idx_drop.sql]"
+    echo "  ./h indexes def 20|22 idx_drop    - удалить индексы задания 3 своего сценария (def20_* / def22_*), остальные и PRIMARY KEY не трогаются  [big_db_indexes/def_idx_drop.sql]"
     echo "                                         пример: ./h indexes def 20 idx_drop      ./h indexes def 22 idx_drop"
-    echo "  ./h indexes def 20|22 idx_add     - создать индексы задания 3 своего варианта (def20_* / def22_*) без замеров  [big_db_indexes/def_idx_add.sql]"
+    echo "  ./h indexes def 20|22 idx_add     - создать индексы задания 3 своего сценария (def20_* / def22_*) без замеров  [big_db_indexes/def_idx_add.sql]"
     echo "                                         пример: ./h indexes def 20 idx_add      ./h indexes def 22 idx_add"
     echo "  ./h indexes def restore           - удалить индексы защиты, вернуть PRIMARY KEY  [big_db_indexes/def_restore.sql]"
     echo "  (нужна объёмная ПРОДАЖА: ./h indexes gen; в.20 по умолч. \"ООО Турман\" \"ЧП Загорье\", в.22 - мебель)"
     echo "  (параметры проверяются до запуска: поставщики - из ПОСТАВЩИК и разные, категория - из КАТЕГОРИЯ; при ошибке - список допустимых)"
 }
 
-help_lr3() {
-    echo "================== ЛР3: ПОЛЬЗОВАТЕЛЬСКИЕ ТИПЫ =================="
-    echo "  ./h lr3 cmplx             - пример преподавателя (complex)  [lab3/cmplx.sql]"
-    echo "  ./h lr3 20                - в.20: трёхмерный вектор (vector3)  [lab3/v20_vector3.sql]"
-    echo "  ./h lr3 22                - в.22: рациональное число (rational)  [lab3/v22_rational.sql]"
-    echo "  --- защита ЛР3 (перед запуском тип варианта пересоздаётся: lab3/v20_vector3.sql, lab3/v22_rational.sql) ---"
-    echo "  ./h lr3 def 20 [\"(ax,ay,az)\" \"(bx,by,bz)\"] - в.20: W = a × b (оператор #), W*a = 0 и W*b = 0  [lab3/def_v20_cross.sql]"
-    echo "                                         пример: ./h lr3 def 20      ./h lr3 def 20 \"(1,0,0)\" \"(0,1,0)\""
-    echo "  ./h lr3 def 22 [a b]      - в.22: x = a/b, -x = b/a или 0/1 (оператор ~), (-x)*x = x*(-x) = 1 или 0  [lab3/def_v22_inverse.sql]"
-    echo "                                         пример: ./h lr3 def 22      ./h lr3 def 22 -3 4      ./h lr3 def 22 0 7"
-    echo "  (по умолч. в.20 - (1,2,3) и (4,5,6), в.22 - 3 и 4; параметры проверяются: векторы (x,y,z), целые |a|, |b| <= 2^53, b <> 0)"
+help_catalog() {
+    printf '%s\n' '  ./h catalog install   - создать торговый каталог' '  ./h catalog check     - проверить ограничения каталога с откатом'
 }
 
 help_lr4() {
@@ -278,7 +269,7 @@ help_lr4() {
     echo "                                         пример: ./h lr4 all 20      ./h lr4 all 22 D:/LR4_WORK"
     echo "  ./h lr4 base [база]       - создать базу (по умолч. base) из данных SALES  [lab4/create_base.bat]"
     echo "                                         пример: ./h lr4 base base"
-    echo "  ./h lr4 tasks N [база] [20|22] - контрольные задачи варианта -> taskN-01..03  [lab4/tasks.bat]"
+    echo "  ./h lr4 tasks N [база] [20|22] - контрольные задачи сценария -> taskN-01..03  [lab4/tasks.bat]"
     echo "                                         пример: ./h lr4 tasks 0 base 20      ./h lr4 tasks 0 base 22"
     echo "  ./h lr4 dump1|dump2 [база] - pg_dump в файл / rar  [lab4/dump-1.bat, dump-2.bat]"
     echo "                                         пример: ./h lr4 dump1 base      ./h lr4 dump2 base"
@@ -286,7 +277,7 @@ help_lr4() {
     echo "                                         пример: ./h lr4 dump3 10k base"
     echo "  ./h lr4 dumpn N [база]  - pg_dump в rar ровно из N томов (N=1 - однотомный base_rar.rar)  [lab4/dump-n.bat]"
     echo "                                         пример: ./h lr4 dumpn 3      ./h lr4 dumpn 1 base"
-    echo "  --- защита ЛР4: удалить базу и восстановить из архива, задача варианта (lab4/def_restore.bat) ---"
+    echo "  --- защита ЛР4: удалить базу и восстановить из архива, задача сценария (lab4/def_restore.bat) ---"
     echo "  ./h lr4 drop [база]     - удалить базу (по умолч. base): DROP DATABASE ... WITH (FORCE)  [lab4/drop.bat]"
     echo "                                         пример: ./h lr4 drop      ./h lr4 drop base"
     echo "  ./h lr4 restore N [база] - восстановить базу из N-томного rar-архива (N - любое): N=1 - base_rar.rar, N>=2 - base_rarM.part1..N.rar; нет архива из N томов - имеющийся перепаковывается  [lab4/restore.bat]"
@@ -298,17 +289,8 @@ help_lr4() {
     echo "  (каталог копий по умолч. lab4/work; база по умолч. base, настройки - lab4/config.bat)"
 }
 
-help_lr5() {
-    echo "================== ЛР5: ФУНКЦИИ НА C =================="
-    echo "  ./h lr5 build 20|22 [каталог] - компиляция и сборка vNN.dll в каталог (по умолч. D:\\PG_DLL)  [lab5/build.bat]"
-    echo "                                         пример: ./h lr5 build 20 D:/PG_DLL      ./h lr5 build 22 D:/PG_DLL"
-    echo "  ./h lr5 20|22 [каталог]   - регистрация функций из каталога (по умолч. D:/PG_DLL) и демонстрация на таблице T  [lab5/vNN_test.sql]"
-    echo "                                         пример: ./h lr5 20 D:/PG_DLL      ./h lr5 22 D:/PG_DLL"
-    echo "  --- аналоги функций (отдельные DLL v20a.dll / v22a.dll, исходные не меняются) ---"
-    echo "  ./h lr5a build 20|22 [каталог] - сборка vNNa.dll (аналог) в каталог (по умолч. D:\\PG_DLL)  [lab5/build_a.bat]"
-    echo "                                         пример: ./h lr5a build 20 D:/PG_DLL      ./h lr5a build 22 D:/PG_DLL"
-    echo "  ./h lr5a 20|22 [каталог]   - регистрация аналогов f2a (в.20) / f1a (в.22) и демонстрация на таблице T  [lab5/vNNa_test.sql]"
-    echo "                                         пример: ./h lr5a 20      ./h lr5a 22 D:/PG_DLL"
+help_sku() {
+    printf '%s\n' '  ./h sku install путь_к_DLL  - подключить нормализацию артикула на C'
 }
 
 help_lr6() {
@@ -318,12 +300,12 @@ help_lr6() {
     echo "  ./h lr6 createdb          - создать базу SALES в MS SQL Server  [lab6/COPY/create_DB]"
     echo "  ./h lr6 copy              - скопировать все таблицы sales из PostgreSQL  [lab6/COPY/copy_to_MS_SQL.bat]"
     echo "  ./h lr6 disp              - проверить скопированные таблицы  [lab6/COPY/disp.bat]"
-    echo "  ./h lr6 v20|v22 1|2 [параметры] - задания варианта в MS SQL Server (параметры - как ./h v20|v22)  [lab6/tasks/vNN_taskN.sql]"
+    echo "  ./h lr6 v20|v22 1|2 [параметры] - задания сценария в MS SQL Server (параметры - как ./h v20|v22)  [lab6/tasks/vNN_taskN.sql]"
     echo "                                         пример: ./h lr6 v20 1 21.08.2020 20.08.2023 мебель      ./h lr6 v20 2 2019 2023 пн"
     echo "                                                 ./h lr6 v22 1 01.07.2019 30.06.2023 \"ООО Турман\"      ./h lr6 v22 2 2018 2022 зима"
     echo "  ./h lr6 console           - консоль sqlcmd  [lab6/s0.bat]"
     echo "  ./h lr6 def 20|22   - выполнить все этапы (20: КАТЕГОРИЯ, 22: КЛИЕНТ)  [lab6/def/def_z_all.bat]"
-    echo "  ./h lr6 def drop [20|22] - удалить таблицу варианта в MS SQL Server  [lab6/def/def_z1_drop.bat]"
+    echo "  ./h lr6 def drop [20|22] - удалить таблицу сценария в MS SQL Server  [lab6/def/def_z1_drop.bat]"
     echo "  ./h lr6 def dump [20|22] - выгрузить структуру и данные из PostgreSQL с актом времени  [lab6/def/def_z2_dump.bat]"
     echo "  ./h lr6 def create [20|22] - создать и заполнить таблицу, вывести данные и число строк  [lab6/def/def_z3_create.bat]"
     echo "  ./h lr6 def count [20|22] - показать число строк в PostgreSQL и MS SQL Server  [lab6/def/def_z3_count.bat]"
@@ -344,7 +326,7 @@ help_lr7() {
 
 help_lr8() {
     echo "================== ЛР8: ПРОГРАММЫ С ДАННЫМИ MS SQL SERVER =================="
-    echo "  ./h lr8 build [файл.cs]   - компиляция программы C# варианта 20 (по умолч. Lab08.cs)  [lab8/v20/cs.bat]"
+    echo "  ./h lr8 build [файл.cs]   - компиляция программы C# сценария 20 (по умолч. Lab08.cs)  [lab8/v20/cs.bat]"
     echo "                                         пример: ./h lr8 build Lab08.cs"
     echo "  ./h lr8 20 [D1 D2 [категория]] - в.20 (C#): продажи (шт) по категории и кварталу  [lab8/v20/run.bat]"
     echo "                                         пример: ./h lr8 20 01.07.2019 30.06.2023 мебель"
@@ -358,9 +340,8 @@ help_sql() {
     echo "================== ЗАПУСК SQL-ФАЙЛОВ =================="
     echo "  ./h файл.sql [a1 .. a5]   - выполнить любой psql-сценарий с параметрами arg1..arg5"
     echo "  ./h psql                  - консоль psql (база sales)"
-    echo "  ./h reports [N ...]       - пересобрать отчёты .docx  [reports/make_reports.py]"
     echo "  ./h tree [all|git] [папка] - дерево файлов проекта (как tree /f, кириллица в UTF-8): all - все файлы, кроме .git (по умолч.), git - только файлы git"
-    echo "                                         пример: ./h tree      ./h tree git      ./h tree all lab3"
+    echo "                                         пример: ./h tree      ./h tree git      ./h tree all catalog"
 }
 
 # дерево файлов проекта (аналог tree /f в UTF-8, вывод как у ./help tree): внутри папки сначала
@@ -396,19 +377,19 @@ show_tree() {                   # show_tree <папка от корня или "
 # ./h short - список блоков справки и команды для вывода каждого из них
 show_short() {
     echo "============================================="
-    echo "  ПАБД: КРАТКАЯ СПРАВКА ПО БЛОКАМ (ВАРИАНТЫ 20 И 22)"
+    echo "  SALES: КРАТКАЯ СПРАВКА"
     echo "============================================="
-    echo "  Вывести подсказку только по одному блоку (лабораторной):"
-    echo "  ./h short sales       - SALES: база, задания вариантов, сервер в сети (db, counts, v20, v22, all, sales, srv)"
+    echo "  Справка по отдельным разделам:"
+    echo "  ./h short sales       - SALES: загрузка данных, отчёты и сетевой доступ"
     echo "  ./h short indexes       - Индексы и замеры: объёмная БД, индексы, EXPLAIN и сравнение планов запросов (indexes ..., indexes def ...)"
-    echo "  ./h short lr3       - ЛР3: пользовательские типы и защита ЛР3 (lr3 ..., lr3 def ...)"
+    echo "  ./h short catalog   - упаковки и точный пересчёт единиц"
     echo "  ./h short lr4       - ЛР4: резервное копирование и защита ЛР4 (lr4 ..., lr4 def ...)"
-    echo "  ./h short lr5       - ЛР5: функции на C (lr5 ...)"
+    echo "  ./h short sku       - нормализация артикулов на C"
     echo "  ./h short lr6       - ЛР6: копирование в MS SQL Server и защита ЛР6 (lr6 ..., lr6 def ...)"
     echo "  ./h short lr7       - ЛР7: представления, функции и защита ЛР7 (lr7 ..., lr7 def ...)"
     echo "  ./h short lr8       - ЛР8: программы с данными MS SQL Server (lr8 ...)"
     echo "  ./h short taxi      - база SALES: аналоги команд TAXI-db (01 ... 204)  [helper/menu.txt]"
-    echo "  ./h short sql       - запуск SQL-файлов, консоль psql, отчёты, дерево проекта (файл.sql, psql, reports, tree)"
+    echo "  ./h short sql       - запуск SQL-файлов, консоль psql, дерево проекта (файл.sql, psql, tree)"
     echo ""
     echo "  пример: ./h short sales      ./h short indexes"
     echo "  ./h                 - вся справка сразу (без примеров запуска)"
@@ -416,7 +397,7 @@ show_short() {
 }
 
 if [ "$1" = "short" ]; then
-    [[ "$2" =~ ^[3-8]$ ]] && set -- "$1" "lr$2"
+    [[ "$2" =~ ^[4678]$ ]] && set -- "$1" "lr$2"
     if [ -z "$2" ]; then
         show_short
     elif declare -F "help_$2" >/dev/null; then
@@ -431,11 +412,11 @@ fi
 # ./h - вся справка без строк "пример: ...", ./h example - с примерами
 full_help() {
     echo "============================================="
-    echo "  ПАБД: БАЗА ДАННЫХ SALES, ВАРИАНТЫ 20 И 22"
+    echo "  SALES: КОМАНДЫ БАЗЫ ДАННЫХ"
     echo "============================================="
     echo "  В [] - файл, который выполняет команда; при запуске он выводится строкой \">>> Файл: ...\"."
     echo "  Обработчик каждой команды - сценарий h (case, ветвь с именем команды)."
-    echo "  Справка по одному блоку (лабораторной): ./h short - список блоков, ./h short indexes - только «Индексы и замеры»."
+    echo "  Справка по одному разделу: ./h short - список блоков, ./h short indexes - только «Индексы и замеры»."
     echo "  Параметры проверяются до запуска: число, формат (даты, годы, числа, 20|22), значения из базы"
     echo "  (категория, поставщик, коды); при ошибке команда не выполняется [helper/args.txt, helper/menu.txt]."
     if [ "$1" = "example" ]; then
@@ -448,11 +429,11 @@ full_help() {
     echo ""
     help_indexes
     echo ""
-    help_lr3
+    help_catalog
     echo ""
     help_lr4
     echo ""
-    help_lr5
+    help_sku
     echo ""
     help_lr6
     echo ""
@@ -516,7 +497,7 @@ if [[ "$1" =~ ^[0-9]+$ ]] && line=$(grep -m1 "^$1|" helper/menu.txt); then
 fi
 
 # сравнение планов запросов: ./h indexes def 20|22 [шаг] [параметры] и ./h indexes def restore (big_db_indexes/def_*.sql)
-# аргументы функции: вариант, шаг, параметры запроса
+# аргументы функции: сценарий, шаг, параметры запроса
 indexes_def() {
     if [ "$1" = "restore" ]; then
         if [ $# -gt 1 ]; then echo "ОШИБКА: у ./h indexes def restore нет параметров"; exit 1; fi
@@ -549,14 +530,19 @@ indexes_def() {
 }
 
 # число и формат параметров команды - по helper/args.txt
+case "$1" in
+    supply-by-category) shift; set -- v20 1 "$@" ;;
+    sales-by-weekday) shift; set -- v20 2 "$@" ;;
+    revenue-by-supplier) shift; set -- v22 1 "$@" ;;
+    spending-by-season) shift; set -- v22 2 "$@" ;;
+esac
 check_cmd ./h "$@"
 
 case "$1" in
     # ------------------------------ SALES ------------------------------
     db)
-        run_pg DATA/create_DB
-        run DATA/create_tables >/dev/null
-        run DATA/load_data
+        RUN_STOP=1 run DATA/bootstrap.sql
+        exit $?
         ;;
     counts) run helper/counts.sql ;;
     v20|v22)
@@ -642,23 +628,13 @@ case "$1" in
         esac
         ;;
 
-    # ------------------------------ ЛР3 ------------------------------
-    lr3)
+    catalog)
         case "$2" in
-            cmplx) run lab3/cmplx.sql ;;
-            20)    run lab3/v20_vector3.sql ;;
-            22)    run lab3/v22_rational.sql ;;
-            # защита ЛР3: тип варианта пересоздаётся без вывода, затем сценарий защиты
-            def)   need_variant "$3"
-                   if [ "$3" = 20 ]; then t=lab3/v20_vector3.sql; f=lab3/def_v20_cross.sql
-                   else t=lab3/v22_rational.sql; f=lab3/def_v22_inverse.sql; fi
-                   echo ">>> Файл: $t (тип и операции варианта, вывод скрыт)"
-                   run "$t" >/dev/null 2>&1
-                   RUN_STOP=1 run "$f" "$4" "$5" || exit 1 ;;
-            *) echo "ОШИБКА: ./h lr3 cmplx|20|22|def"; exit 1 ;;
+            install) RUN_STOP=1 run catalog/install.sql; exit $? ;;
+            check) RUN_STOP=1 run catalog/check.sql; exit $? ;;
+            *) echo "ОШИБКА: ./h catalog install|check"; exit 1 ;;
         esac
         ;;
-
     # ------------------------------ ЛР4 ------------------------------
     lr4)
         case "$2" in
@@ -673,13 +649,13 @@ case "$1" in
                 ;;
             tasks)
                 if [ -z "$3" ]; then echo "Использование: ./h lr4 tasks N [база] [20|22]"; exit 1; fi
-                # необязательные параметры в любом порядке: 20|22 - вариант, иначе - база
+                # необязательные параметры в любом порядке: 20|22 - сценарий, иначе - база
                 db=""
                 for a in "$4" "$5"; do
                     case "$a" in
                         '') ;;
                         20|22) export LR4_VARIANT="$a" ;;
-                        *) if [ -n "$db" ]; then echo "ОШИБКА: две базы ($db, $a) - укажите базу и вариант 20|22"; exit 1; fi
+                        *) if [ -n "$db" ]; then echo "ОШИБКА: две базы ($db, $a) - укажите базу и сценарий 20|22"; exit 1; fi
                            db="$a" ;;
                     esac
                 done
@@ -707,7 +683,7 @@ case "$1" in
                 bat lab4/restore.bat "$3" 2>&1 | perl helper/fixenc.pl
                 exit "${PIPESTATUS[0]}"
                 ;;
-            # защита ЛР4: восстановление базы из архива варианта, затем задача с параметрами
+            # защита ЛР4: восстановление базы из архива сценария, затем задача с параметрами
             def)
                 need_variant "$3"
                 LR4_DEF_NOTASK=1 bat lab4/def_restore.bat "$3" 2>&1 | perl helper/fixenc.pl
@@ -719,22 +695,13 @@ case "$1" in
         esac
         ;;
 
-    # ------------------------------ ЛР5 ------------------------------
-    lr5)
-        case "$2" in
-            build) need_variant "$3"; bat lab5/build.bat "$3" "${4:+$(cygpath -w "$4")}" 2>&1 | FIXENC_CP=cp866 perl helper/fixenc.pl ;;
-            20|22) run "lab5/v$2_test.sql" "$3" ;;
-            *) echo "ОШИБКА: ./h lr5 build 20|22  или  ./h lr5 20|22"; exit 1 ;;
-        esac
-        ;;
-
-    # ------------------------------ ЛР5: АНАЛОГИ ------------------------------
-    lr5a)
-        case "$2" in
-            build) need_variant "$3"; bat lab5/build_a.bat "$3" "${4:+$(cygpath -w "$4")}" 2>&1 | FIXENC_CP=cp866 perl helper/fixenc.pl ;;
-            20|22) run "lab5/v$2a_test.sql" "$3" ;;
-            *) echo "ОШИБКА: ./h lr5a build 20|22  или  ./h lr5a 20|22"; exit 1 ;;
-        esac
+    sku)
+        if [[ "$2" != install || -z "$3" || $# -ne 3 ]]; then
+            echo "ОШИБКА: ./h sku install путь_к_DLL"
+            exit 1
+        fi
+        RUN_STOP=1 run sku_extension/install.sql "$3"
+        exit $?
         ;;
     # ------------------------------ ЛР6 ------------------------------
     lr6)
@@ -806,7 +773,6 @@ case "$1" in
         esac
         ;;
 
-    reports) shift; (cd reports && python make_reports.py "$@") ;;
     psql) psql -X ;;
 
     *) echo "ОШИБКА: Неизвестная команда $1 (./h - список команд)"; exit 1 ;;

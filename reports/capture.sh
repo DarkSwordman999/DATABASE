@@ -1,6 +1,6 @@
 #!/bin/bash
 # Сбор реального вывода сценариев для отчётов: reports/out/*.txt
-# Запуск из корня проекта: bash reports/capture.sh [sales|indexes|lr3|lr5|lr6|lr7|lr8|help ...]
+# Запуск из корня проекта: bash reports/capture.sh [sales|indexes|lr6|lr7|lr8|help ...]
 # «Индексы и замеры» требует объёмной таблицы ПРОДАЖА (./help indexes gen), задачи SALES и ЛР6–ЛР7 - данных SALES (./help indexes restore)
 cd "$(dirname "$0")/.." || exit 1
 O=${CAPTURE_OUT:-reports/out}
@@ -30,21 +30,6 @@ if [ -z "$ARGS" ] || want sales; then
     cap sales_v22_2 v22 2
     cap sales_v22_2p v22 2 2018 2022 зима
 fi
-if [ -z "$ARGS" ] || want lr3; then
-    echo "ЛР3"
-    cap lr3_cmplx lr3 cmplx
-    cap lr3_20 lr3 20
-    cap lr3_22 lr3 22
-    cap lr3_def20 lr3 def 20
-    cap lr3_def22 lr3 def 22
-fi
-if [ -z "$ARGS" ] || want lr5; then
-    echo "ЛР5"
-    cap lr5_build20 lr5 build 20
-    cap lr5_build22 lr5 build 22
-    cap lr5_20 lr5 20
-    cap lr5_22 lr5 22
-fi
 if [ -z "$ARGS" ] || want lr6; then
     echo "ЛР6"
     cap lr6_setup lr6 setup
@@ -61,19 +46,19 @@ fi
 if [ -z "$ARGS" ] || want lr7; then
     echo "ЛР7"
     cap lr7_create lr7 create
-    # вариант 20
+    # сценарий 20
     cap lr7_v20_1a lr7 1 01.01.2021 30.06.2021 8.5 10.5
     cap lr7_v20_1b lr7 1 01.01.2021 30.06.2021 8.5 10.5 Андрей
     cap lr7_v20_2a lr7 2 01.01.2021 30.06.2021 0.5
     cap lr7_v20_2b lr7 2 01.01.2021 30.06.2021 0.5 плащ
     cap lr7_v20_2c lr7 2 01.01.2022 31.03.2022 1 диван
-    # вариант 22
+    # сценарий 22
     cap lr7_v22_1a lr7 1 01.07.2022 31.12.2022 7.5 12
     cap lr7_v22_1b lr7 1 01.07.2022 31.12.2022 7.5 12 Ольга
     cap lr7_v22_2a lr7 2 01.07.2022 31.12.2022 0.5
     cap lr7_v22_2b lr7 2 01.07.2022 31.12.2022 0.5 шкаф
     cap lr7_v22_2c lr7 2 01.01.2023 31.03.2023 0 костюм
-    # проверка по эталону bonus3 (общая для вариантов)
+    # проверка по эталону bonus3 (общая для сценариев)
     cap lr7_check lr7 1 01.01.2018 31.12.2024 10 10
 fi
 if [ -z "$ARGS" ] || want lr8; then
@@ -91,7 +76,7 @@ fi
 if [ -z "$ARGS" ] || want help; then
     echo "help"
     cap help_short short
-    cap help_short3 short 3
+    cap help_catalog short catalog
     cap help_menu17 17
     cap help_err_period v20 1 01.01.2023 01.01.2021
     cap help_err_date v20 1 31.02.2021 31.12.2021

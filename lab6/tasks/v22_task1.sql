@@ -1,5 +1,5 @@
 -- =====================================================================
--- ЛР6, вариант 22, задание 1 (T-SQL, MS SQL Server) - аналог tasks/v22_task1.sql SALES
+-- ЛР6, сценарий 22, задание 1 (T-SQL, MS SQL Server) - аналог tasks/v22_task1.sql SALES
 -- Величина:  сумма выручки торговой организации (количество × цена2)
 -- Период:    [01.07.2019, 30.06.2023]
 -- Признак 1: поставщик;  Признак 2: декада месяца (1: 1-10, 2: 11-20, 3: 21-29/30/31)
@@ -13,7 +13,7 @@ DECLARE @d1   date         = CONVERT(date, COALESCE(NULLIF(SUBSTRING(N'$(arg1)',
 DECLARE @d2   date         = CONVERT(date, COALESCE(NULLIF(SUBSTRING(N'$(arg2)', 2, 100), N''), N'30.06.2023'), 104);
 DECLARE @prov nvarchar(40) = NULLIF(SUBSTRING(N'$(arg3)', 2, 100), N'');
 
-PRINT N'=== Вариант 22 / Задание 1 (MS SQL Server) ===';
+PRINT N'=== Сценарий 22 / Задание 1 (MS SQL Server) ===';
 PRINT N'Сумма выручки (ден. ед.) по поставщику и декаде месяца';
 PRINT N'Период: ' + CONVERT(nvarchar(10), @d1, 104) + N' - ' + CONVERT(nvarchar(10), @d2, 104);
 PRINT N'Поставщик: ' + COALESCE(@prov, N'все поставщики');

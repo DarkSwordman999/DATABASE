@@ -1,5 +1,5 @@
 -- «Индексы и замеры», этап 4: протокол измерений (аналог results.txt)
--- Запрос к ПРОДАЖА, связанной с таблицей-справочником варианта, выполняется EXPLAIN ANALYZE
+-- Запрос к ПРОДАЖА, связанной с таблицей-справочником сценария, выполняется EXPLAIN ANALYZE
 -- при всех сочетаниях индексов:
 --   индекс ПРОДАЖА по полю-ссылке: btree | hash | нет
 --   индекс справочника по ключу (PRIMARY KEY): btree | нет
@@ -65,7 +65,7 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ADD CONSTRAINT %I PRIMARY KEY (код)', ref_table, ref_pk);
 END $$ LANGUAGE plpgsql;
 
-\echo 'Вариант' :variant ': замеры выполняются, это займёт несколько минут...'
+\echo 'Сценарий' :variant ': замеры выполняются, это займёт несколько минут...'
 SELECT pg_temp.indexes_measure(:'ref_table', :'ref_fk', :'ref_pk', :'idx_name',
                            :'join_query', :'where_cond', :runs);
 
@@ -76,7 +76,7 @@ SELECT version() AS "pgver" \gset
 
 \o :outfile
 \pset footer off
-\qecho '«Индексы и замеры». Протокол измерений. Вариант' :variant ', таблица-справочник' :ref_table
+\qecho '«Индексы и замеры». Протокол измерений. Сценарий' :variant ', таблица-справочник' :ref_table
 \qecho :pgver
 \qecho 'M =' :M 'записей в ПРОДАЖА, размер таблицы' :size
 \qecho 'Индекс П - индекс ПРОДАЖА по полю' :ref_fk ', Индекс Т - индекс' :ref_table 'по ключу (PRIMARY KEY)'

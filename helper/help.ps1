@@ -1,9 +1,9 @@
 ﻿# =====================================================================
-#  help.ps1 - запуск задач и лабораторных работ ПАБД (база SALES), варианты 20 и 22
+#  help.ps1 - сценарии работы с торговой базой SALES
 #  PowerShell-версия сценария h (та же логика, без Git Bash и perl).
 #  Запуск из PowerShell или cmd в корне проекта: ./help <команда> [параметры]
 #  (./help - это help.cmd, он вызывает этот файл с -ExecutionPolicy Bypass)
-#  PostgreSQL - через psql, MS SQL Server (ЛР6, ЛР7) и сборка на C (ЛР5) - через .bat
+#  PostgreSQL - через psql, MS SQL Server (ЛР6, ЛР7) и сборка расширения C - через .bat
 # =====================================================================
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
@@ -162,7 +162,7 @@ function Set-Addr([string]$prefix, [string]$addr) {
 
 function Need-Variant([string]$v) {
     if ($v -ne '20' -and $v -ne '22') {
-        Say 'ОШИБКА: Укажите вариант 20 или 22'
+        Say 'ОШИБКА: Укажите сценарий 20 или 22'
         exit 1
     }
 }
@@ -178,7 +178,7 @@ function Need-Task([string]$t) {
 # Param-Error тип значение - текст ошибки формата (пусто - значение подходит); типы - helper/args.txt
 function Param-Error([string]$type, [string]$v) {
     $d = [datetime]::MinValue
-    if ($type -eq 'variant') { if ($v -cnotin '20', '22') { return 'нужен вариант 20 или 22' } }
+    if ($type -eq 'variant') { if ($v -cnotin '20', '22') { return 'нужен сценарий 20 или 22' } }
     elseif ($type -eq 'int') { if ($v -cnotmatch '^[1-9][0-9]*$') { return 'нужно целое число больше 0' } }
     elseif ($type -eq 'n')   { if ($v -cnotmatch '^[0-9]+$') { return 'нужно целое число (0 и больше)' } }
     elseif ($type.EndsWith('#')) { if ($v -cnotmatch '^[0-9]+$') { return 'нужен код - целое число' } }
@@ -218,7 +218,7 @@ function Period-Key([string]$type, [string]$v) {
     if ($type -eq 'date') { $v.Substring(6, 4) + $v.Substring(3, 2) + $v.Substring(0, 2) } else { $v }
 }
 
-# ЛР8 проверяет только справочник, который нужен выбранному варианту.
+# ЛР8 проверяет только справочник, который нужен выбранному сценарию.
 function Check-Lab8Filter([string]$type, [string]$value) {
     $query = if ($type -eq 'cat') {
         'SELECT DISTINCT наименование FROM dbo.КАТЕГОРИЯ WHERE наименование IS NOT NULL ORDER BY наименование'
@@ -384,7 +384,16 @@ function Show-Menu([switch]$NoExample) {
     }
 }
 
+$SalesReports = @{
+    'supply-by-category' = @('v20', '1')
+    'sales-by-weekday' = @('v20', '2')
+    'revenue-by-supplier' = @('v22', '1')
+    'spending-by-season' = @('v22', '2')
+}
 $Argv = @($args)
+if ($Argv.Count -and $SalesReports.ContainsKey([string]$Argv[0])) {
+    $Argv = $SalesReports[[string]$Argv[0]] + @($Argv | Select-Object -Skip 1)
+}
 $A = $Argv + @('', '', '', '', '', '', '', '') | ForEach-Object { [string]$_ }
 
 # справка по блокам: $Help.<блок> - один раздел (./help short <блок>), ./help - все разделы;
@@ -392,16 +401,16 @@ $A = $Argv + @('', '', '', '', '', '', '', '') | ForEach-Object { [string]$_ }
 $Help = [ordered]@{}
 $Help.sales = @'
 ================== SALES: БАЗА И ЗАДАНИЯ ==================
-  ./help db              - создать БД sales, таблицы и загрузить данные  [DATA/create_DB, DATA/create_tables, DATA/load_data]
+  ./help db              - загрузить SALES в пустую базу  [DATA/bootstrap.sql]
   ./help counts          - количество строк в таблицах  [helper/counts.sql]
-  ./help v20 1 [дата1 дата2 [категория]]  - в.20: объём поставок по категории и кварталу  [tasks/v20_task1.sql]
-                                         пример: ./help v20 1 01.01.2021 31.12.2022 мебель
-  ./help v20 2 [год1 год2 [день недели]]  - в.20: продажи (шт) по дню недели и району  [tasks/v20_task2.sql]
-                                         пример: ./help v20 2 2019 2023 пн
-  ./help v22 1 [дата1 дата2 [поставщик]]  - в.22: выручка по поставщику и декаде  [tasks/v22_task1.sql]
-                                         пример: ./help v22 1 01.07.2019 30.06.2023 "ООО Турман"
-  ./help v22 2 [год1 год2 [время года]]   - в.22: затраты клиентов по сезону и полу  [tasks/v22_task2.sql]
-                                         пример: ./help v22 2 2018 2022 зима
+  ./help supply-by-category [дата1 дата2 [категория]]  - объём поставок по категории и кварталу  [tasks/v20_task1.sql]
+                                         пример: ./help supply-by-category 01.01.2021 31.12.2022 мебель
+  ./help sales-by-weekday [год1 год2 [день недели]]  - продажи (шт) по дню недели и району  [tasks/v20_task2.sql]
+                                         пример: ./help sales-by-weekday 2019 2023 пн
+  ./help revenue-by-supplier [дата1 дата2 [поставщик]]  - выручка по поставщику и декаде  [tasks/v22_task1.sql]
+                                         пример: ./help revenue-by-supplier 01.07.2019 30.06.2023 "ООО Турман"
+  ./help spending-by-season [год1 год2 [время года]]   - затраты клиентов по сезону и полу  [tasks/v22_task2.sql]
+                                         пример: ./help spending-by-season 2018 2022 зима
   ./help all             - все 4 задания с параметрами по умолчанию  [tasks/*.sql]
   ./help sales lan         - настроить pg_hba.conf и брандмауэр для сети (от администратора)  [lan_server/setup_lan.ps1]
   ./help sales client [адрес] сценарий [a1 a2 a3] - сценарий через s_lan.bat на сервере в сети (по умолч. postgres@192.168.0.102:5432)  [lan_server/s_lan.bat]
@@ -409,7 +418,7 @@ $Help.sales = @'
                                                  ./help sales client postgres@192.168.0.102:5432 tasks/v22_task1.sql 01.07.2019 30.06.2023 "ООО Турман"
   ./help srv [адрес] [check]   - сервер в сети PMII (по умолч. stud@192.168.1.50:5432): подключение и таблицы  [lan_server/check_server.sql]
                                          пример: ./help srv 192.168.1.50 check
-  ./help srv [адрес] v20|v22 1|2 [параметры] - задание варианта на сервере в сети  [tasks/vNN_taskN.sql]
+  ./help srv [адрес] v20|v22 1|2 [параметры] - задание сценария на сервере в сети  [tasks/vNN_taskN.sql]
                                          пример: ./help srv 192.168.1.50 v20 1 01.01.2021 31.12.2022 мебель
                                                  ./help srv stud@192.168.1.50:5432 v22 2 2018 2022 зима
   ./help srv [адрес] all       - проверка и все 4 задания на сервере; ./help srv [адрес] psql - консоль
@@ -444,39 +453,31 @@ $Help.indexes = @'
                                          пример: ./help indexes measure 20 3      ./help indexes measure 22 5
   ./help indexes results 20|22     - показать протокол замеров  [results/indexes_vNN_results.txt]
                                          пример: ./help indexes results 20      ./help indexes results 22
-  (запрос (*) и настройки варианта: big_db_indexes/vNN_query.sql, big_db_indexes/vNN_config.sql, big_db_indexes/config.sql)
-  --- сравнение планов запросов: индексы и время запроса варианта (big_db_indexes/def_*.sql) ---
+  (запрос (*) и настройки сценария: big_db_indexes/vNN_query.sql, big_db_indexes/vNN_config.sql, big_db_indexes/config.sql)
+  --- сравнение планов запросов: индексы и время запроса сценария (big_db_indexes/def_*.sql) ---
   ./help indexes def 20 [all] ["поставщик1" "поставщик2"] - в.20: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]
                                          пример: ./help indexes def 20 all "ООО Турман" "ЧП Загорье"
   ./help indexes def 22 [all] [категория]  - в.22: задания 1-3 подряд  [big_db_indexes/def_z_all.sql, запрос big_db_indexes/def_vNN_query.sql]
                                          пример: ./help indexes def 22 all мебель
-  ./help indexes def 20|22 1 [параметры] - 1) запрос варианта и результат  [big_db_indexes/def_z1_query.sql, запрос big_db_indexes/def_vNN_query.sql]
+  ./help indexes def 20|22 1 [параметры] - 1) запрос сценария и результат  [big_db_indexes/def_z1_query.sql, запрос big_db_indexes/def_vNN_query.sql]
                                          пример: ./help indexes def 20 1 "ООО Турман" "ЧП Загорье"      ./help indexes def 22 1 мебель
   ./help indexes def 20|22 2 [параметры] - 2) в.20 без индексов (показ: индексов 0, в плане не используются), в.22 с индексом ПРОДАЖА(товар) btree: 5 замеров в мс, минимум, EXPLAIN ANALYZE  [big_db_indexes/def_z2_noidx.sql, запрос big_db_indexes/def_vNN_query.sql]
                                          пример: ./help indexes def 20 2 "ООО Турман" "ЧП Загорье"      ./help indexes def 22 2 мебель
-  ./help indexes def 20|22 3 [параметры] - 3) индексы варианта, 5 замеров в мс, минимум, EXPLAIN ANALYZE, использование индексов в плане  [big_db_indexes/def_z3_idx.sql, запрос big_db_indexes/def_vNN_query.sql]
+  ./help indexes def 20|22 3 [параметры] - 3) индексы сценария, 5 замеров в мс, минимум, EXPLAIN ANALYZE, использование индексов в плане  [big_db_indexes/def_z3_idx.sql, запрос big_db_indexes/def_vNN_query.sql]
                                          пример: ./help indexes def 20 3 "ООО Турман" "ЧП Загорье"      ./help indexes def 22 3 мебель
-  ./help indexes def 20|22 idx         - индексы таблиц запроса варианта  [big_db_indexes/def_show_idx.sql]
+  ./help indexes def 20|22 idx         - индексы таблиц запроса сценария  [big_db_indexes/def_show_idx.sql]
                                          пример: ./help indexes def 20 idx      ./help indexes def 22 idx
-  ./help indexes def 20|22 idx_drop    - удалить индексы задания 3 своего варианта (def20_* / def22_*), остальные и PRIMARY KEY не трогаются  [big_db_indexes/def_idx_drop.sql]
+  ./help indexes def 20|22 idx_drop    - удалить индексы задания 3 своего сценария (def20_* / def22_*), остальные и PRIMARY KEY не трогаются  [big_db_indexes/def_idx_drop.sql]
                                          пример: ./help indexes def 20 idx_drop      ./help indexes def 22 idx_drop
-  ./help indexes def 20|22 idx_add     - создать индексы задания 3 своего варианта (def20_* / def22_*) без замеров  [big_db_indexes/def_idx_add.sql]
+  ./help indexes def 20|22 idx_add     - создать индексы задания 3 своего сценария (def20_* / def22_*) без замеров  [big_db_indexes/def_idx_add.sql]
                                          пример: ./help indexes def 20 idx_add      ./help indexes def 22 idx_add
   ./help indexes def restore           - удалить индексы защиты, вернуть PRIMARY KEY  [big_db_indexes/def_restore.sql]
   (нужна объёмная ПРОДАЖА: ./help indexes gen; в.20 по умолч. "ООО Турман" "ЧП Загорье", в.22 - мебель)
   (параметры проверяются до запуска: поставщики - из ПОСТАВЩИК и разные, категория - из КАТЕГОРИЯ; при ошибке - список допустимых)
 '@
-$Help.lr3 = @'
-================== ЛР3: ПОЛЬЗОВАТЕЛЬСКИЕ ТИПЫ ==================
-  ./help lr3 cmplx             - пример преподавателя (complex)  [lab3/cmplx.sql]
-  ./help lr3 20                - в.20: трёхмерный вектор (vector3)  [lab3/v20_vector3.sql]
-  ./help lr3 22                - в.22: рациональное число (rational)  [lab3/v22_rational.sql]
-  --- защита ЛР3 (перед запуском тип варианта пересоздаётся: lab3/v20_vector3.sql, lab3/v22_rational.sql) ---
-  ./help lr3 def 20 ["(ax,ay,az)" "(bx,by,bz)"] - в.20: W = a × b (оператор #), W*a = 0 и W*b = 0  [lab3/def_v20_cross.sql]
-                                         пример: ./help lr3 def 20      ./help lr3 def 20 "(1,0,0)" "(0,1,0)"
-  ./help lr3 def 22 [a b]      - в.22: x = a/b, -x = b/a или 0/1 (оператор ~), (-x)*x = x*(-x) = 1 или 0  [lab3/def_v22_inverse.sql]
-                                         пример: ./help lr3 def 22      ./help lr3 def 22 -3 4      ./help lr3 def 22 0 7
-  (по умолч. в.20 - (1,2,3) и (4,5,6), в.22 - 3 и 4; параметры проверяются: векторы (x,y,z), целые |a|, |b| <= 2^53, b <> 0)
+$Help.catalog = @'
+  ./help catalog install   - создать торговый каталог
+  ./help catalog check     - проверить ограничения каталога с откатом
 '@
 $Help.lr4 = @'
 ================== ЛР4: РЕЗЕРВНОЕ КОПИРОВАНИЕ ==================
@@ -484,7 +485,7 @@ $Help.lr4 = @'
                                          пример: ./help lr4 all 20      ./help lr4 all 22 D:/LR4_WORK
   ./help lr4 base [база]       - создать базу (по умолч. base) из данных SALES  [lab4/create_base.bat]
                                          пример: ./help lr4 base base
-  ./help lr4 tasks N [база] [20|22] - контрольные задачи варианта -> taskN-01..03  [lab4/tasks.bat]
+  ./help lr4 tasks N [база] [20|22] - контрольные задачи сценария -> taskN-01..03  [lab4/tasks.bat]
                                          пример: ./help lr4 tasks 0 base 20      ./help lr4 tasks 0 base 22
   ./help lr4 dump1|dump2 [база] - pg_dump в файл / rar  [lab4/dump-1.bat, dump-2.bat]
                                          пример: ./help lr4 dump1 base      ./help lr4 dump2 base
@@ -492,7 +493,7 @@ $Help.lr4 = @'
                                          пример: ./help lr4 dump3 10k base
   ./help lr4 dumpn N [база]  - pg_dump в rar ровно из N томов (N=1 - однотомный base_rar.rar)  [lab4/dump-n.bat]
                                          пример: ./help lr4 dumpn 3      ./help lr4 dumpn 1 base
-  --- защита ЛР4: удалить базу и восстановить из архива, задача варианта (lab4/def_restore.bat) ---
+  --- защита ЛР4: удалить базу и восстановить из архива, задача сценария (lab4/def_restore.bat) ---
   ./help lr4 drop [база]     - удалить базу (по умолч. base): DROP DATABASE ... WITH (FORCE)  [lab4/drop.bat]
                                          пример: ./help lr4 drop      ./help lr4 drop base
   ./help lr4 restore N [база] - восстановить базу из N-томного rar-архива (N - любое): N=1 - base_rar.rar, N>=2 - base_rarM.part1..N.rar; нет архива из N томов - имеющийся перепаковывается  [lab4/restore.bat]
@@ -503,18 +504,8 @@ $Help.lr4 = @'
                                          пример: ./help lr4 def 22      ./help lr4 def 22 2018 2022 зима
   (каталог копий по умолч. lab4/work; база по умолч. base, настройки - lab4/config.bat)
 '@
-$Help.lr5 = @'
-================== ЛР5: ФУНКЦИИ НА C ==================
-  ./help lr5 build 20|22 [каталог] - компиляция и сборка vNN.dll в каталог (по умолч. D:\PG_DLL)  [lab5/build.bat]
-                                         пример: ./help lr5 build 20 D:/PG_DLL      ./help lr5 build 22 D:/PG_DLL
-  ./help lr5 20|22 [каталог]   - регистрация функций из каталога (по умолч. D:/PG_DLL) и демонстрация на таблице T  [lab5/vNN_test.sql]
-                                         пример: ./help lr5 20 D:/PG_DLL      ./help lr5 22 D:/PG_DLL
-
-  --- аналоги функций (отдельные DLL v20a.dll / v22a.dll, исходные не меняются) ---
-  ./help lr5a build 20|22 [каталог] - сборка vNNa.dll (аналог) в каталог (по умолч. D:\PG_DLL)  [lab5/build_a.bat]
-                                         пример: ./help lr5a build 20 D:/PG_DLL      ./help lr5a build 22 D:/PG_DLL
-  ./help lr5a 20|22 [каталог]   - регистрация аналогов f2a (в.20) / f1a (в.22) и демонстрация на таблице T  [lab5/vNNa_test.sql]
-                                         пример: ./help lr5a 20      ./help lr5a 22 D:/PG_DLL
+$Help.sku = @'
+  ./help sku install путь_к_DLL  - подключить нормализацию артикула на C
 '@
 
 $Help.lr6 = @'
@@ -524,12 +515,12 @@ $Help.lr6 = @'
   ./help lr6 createdb          - создать базу SALES в MS SQL Server  [lab6/COPY/create_DB]
   ./help lr6 copy              - скопировать все таблицы sales из PostgreSQL  [lab6/COPY/copy_to_MS_SQL.bat]
   ./help lr6 disp              - проверить скопированные таблицы  [lab6/COPY/disp.bat]
-  ./help lr6 v20|v22 1|2 [параметры] - задания варианта в MS SQL Server (параметры - как ./help v20|v22)  [lab6/tasks/vNN_taskN.sql]
+  ./help lr6 v20|v22 1|2 [параметры] - задания сценария в MS SQL Server (параметры - как ./help v20|v22)  [lab6/tasks/vNN_taskN.sql]
                                          пример: ./help lr6 v20 1 21.08.2020 20.08.2023 мебель      ./help lr6 v20 2 2019 2023 пн
                                                  ./help lr6 v22 1 01.07.2019 30.06.2023 "ООО Турман"      ./help lr6 v22 2 2018 2022 зима
   ./help lr6 console           - консоль sqlcmd  [lab6/s0.bat]
   ./help lr6 def 20|22   - выполнить все этапы (20: КАТЕГОРИЯ, 22: КЛИЕНТ)  [lab6/def/def_z_all.bat]
-  ./help lr6 def drop [20|22] - удалить таблицу варианта в MS SQL Server  [lab6/def/def_z1_drop.bat]
+  ./help lr6 def drop [20|22] - удалить таблицу сценария в MS SQL Server  [lab6/def/def_z1_drop.bat]
   ./help lr6 def dump [20|22] - выгрузить структуру и данные из PostgreSQL с актом времени  [lab6/def/def_z2_dump.bat]
   ./help lr6 def create [20|22] - создать и заполнить таблицу, вывести данные и число строк  [lab6/def/def_z3_create.bat]
   ./help lr6 def count [20|22] - показать число строк в PostgreSQL и MS SQL Server  [lab6/def/def_z3_count.bat]
@@ -548,7 +539,7 @@ $Help.lr7 = @'
 '@
 $Help.lr8 = @'
 ================== ЛР8: ПРОГРАММЫ С ДАННЫМИ MS SQL SERVER ==================
-  ./help lr8 build [файл.cs]   - компиляция программы C# варианта 20 (по умолч. Lab08.cs)  [lab8/v20/cs.bat]
+  ./help lr8 build [файл.cs]   - компиляция программы C# сценария 20 (по умолч. Lab08.cs)  [lab8/v20/cs.bat]
                                          пример: ./help lr8 build Lab08.cs
   ./help lr8 20 [D1 D2 [категория]] - в.20 (C#): продажи (шт) по категории и кварталу  [lab8/v20/run.bat]
                                          пример: ./help lr8 20 01.07.2019 30.06.2023 мебель
@@ -559,28 +550,27 @@ $Help.sql = @'
 ================== ЗАПУСК SQL-ФАЙЛОВ ==================
   ./help файл.sql [a1 .. a5]   - выполнить любой psql-сценарий с параметрами arg1..arg5
   ./help psql                  - консоль psql (база sales)
-  ./help reports [N ...]       - пересобрать отчёты .docx  [reports/make_reports.py]
   ./help tree [all|git] [папка] - дерево файлов проекта (как tree /f, кириллица в UTF-8): all - все файлы, кроме .git (по умолч.), git - только файлы git
-                                         пример: ./help tree      ./help tree git      ./help tree all lab3
+                                         пример: ./help tree      ./help tree git      ./help tree all catalog
 '@
 
 # ./help short - список блоков справки и команды для вывода каждого из них
 function Show-Short {
     Say @'
 =============================================
-  ПАБД: КРАТКАЯ СПРАВКА ПО БЛОКАМ (ВАРИАНТЫ 20 И 22)
+  SALES: КРАТКАЯ СПРАВКА
 =============================================
-  Вывести подсказку только по одному блоку (лабораторной):
-  ./help short sales       - SALES: база, задания вариантов, сервер в сети (db, counts, v20, v22, all, sales, srv)
+  Справка по отдельным разделам:
+  ./help short sales       - SALES: загрузка данных, отчёты и сетевой доступ
   ./help short indexes       - Индексы и замеры: объёмная БД, индексы, EXPLAIN и сравнение планов запросов (indexes ..., indexes def ...)
-  ./help short lr3       - ЛР3: пользовательские типы и защита ЛР3 (lr3 ..., lr3 def ...)
+  ./help short catalog   - упаковки и точный пересчёт единиц
   ./help short lr4       - ЛР4: резервное копирование и защита ЛР4 (lr4 ..., lr4 def ...)
-  ./help short lr5       - ЛР5: функции на C (lr5 ...)
+  ./help short sku       - нормализация артикулов на C
   ./help short lr6       - ЛР6: копирование в MS SQL Server и защита ЛР6 (lr6 ..., lr6 def ...)
   ./help short lr7       - ЛР7: представления, функции и защита ЛР7 (lr7 ..., lr7 def ...)
   ./help short lr8       - ЛР8: программы с данными MS SQL Server (lr8 ...)
   ./help short taxi      - база SALES: аналоги команд TAXI-db (01 ... 204)  [helper/menu.txt]
-  ./help short sql       - запуск SQL-файлов, консоль psql, отчёты, дерево проекта (файл.sql, psql, reports, tree)
+  ./help short sql       - запуск SQL-файлов, консоль psql, дерево проекта (файл.sql, psql, tree)
 
   пример: ./help short sales      ./help short indexes
   ./help                 - вся справка сразу (без примеров запуска)
@@ -589,7 +579,7 @@ function Show-Short {
 }
 
 if ($A[0] -eq 'short') {
-    $blk = if ($A[1] -match '^[3-8]$') { 'lr' + $A[1] } else { $A[1] }
+    $blk = if ($A[1] -match '^[4678]$') { 'lr' + $A[1] } else { $A[1] }
     if (-not $blk) { Show-Short }
     elseif ($blk -eq 'taxi') { Show-Menu }
     elseif ($Help.Contains($blk)) { Say $Help[$blk] }
@@ -614,17 +604,17 @@ if (-not $A[0] -or $A[0] -eq 'example') {
     }
     Say @'
 =============================================
-  ПАБД: БАЗА ДАННЫХ SALES, ВАРИАНТЫ 20 И 22
+  SALES: КОМАНДЫ БАЗЫ ДАННЫХ
 =============================================
   В [] - файл, который выполняет команда; при запуске он выводится строкой ">>> Файл: ...".
   Обработчик каждой команды - helper/help.ps1 (switch, ветвь с именем команды).
-  Справка по одному блоку (лабораторной): ./help short - список блоков, ./help short indexes - только «Индексы и замеры».
+  Справка по одному разделу: ./help short - список блоков, ./help short indexes - только «Индексы и замеры».
   Параметры проверяются до запуска: число, формат (даты, годы, числа, 20|22), значения из базы
   (категория, поставщик, коды); при ошибке команда не выполняется [helper/args.txt, helper/menu.txt].
 '@
     if ($Ex) { Say '  Справка с примерами запуска; без примеров: ./help' }
     else     { Say '  Справка без примеров запуска; с примерами: ./help example, по блоку: ./help short <блок>' }
-    foreach ($k in 'sales', 'indexes', 'lr3', 'lr4', 'lr5', 'lr6', 'lr7', 'lr8') { Say ''; Say-Help $Help[$k] }
+    foreach ($k in 'sales', 'indexes', 'catalog', 'lr4', 'sku', 'lr6', 'lr7', 'lr8') { Say ''; Say-Help $Help[$k] }
     Show-Menu -NoExample:(-not $Ex)
     Say ''
     Say-Help $Help.sql
@@ -677,9 +667,8 @@ Check-Cmd './help' $Argv
 switch ($A[0]) {
     # ------------------------------ SALES ------------------------------
     'db' {
-        Run-Pg 'DATA/create_DB'
-        Run 'DATA/create_tables' -Quiet
-        Run 'DATA/load_data'
+        Run 'DATA/bootstrap.sql' -Stop
+        exit $script:ExitCode
     }
     'counts' { Run 'helper/counts.sql' }
     { $_ -in 'v20', 'v22' } {
@@ -776,7 +765,7 @@ switch ($A[0]) {
                 else {
                     Need-Variant $v
                     $step = if ($A[3]) { $A[3] } else { 'all' }
-                    # индексы варианта (без параметров запроса)
+                    # индексы сценария (без параметров запроса)
                     $idxFile = @{ 'idx' = 'big_db_indexes/def_show_idx.sql'; 'idx_drop' = 'big_db_indexes/def_idx_drop.sql'
                                   'idx_add' = 'big_db_indexes/def_idx_add.sql' }[$step]
                     # параметров запроса: в.20 - не больше двух поставщиков, в.22 - одна категория
@@ -806,27 +795,14 @@ switch ($A[0]) {
         }
     }
 
-    # ------------------------------ ЛР3 ------------------------------
-    'lr3' {
+    'catalog' {
         switch ($A[1]) {
-            'cmplx' { Run 'lab3/cmplx.sql' }
-            '20'    { Run 'lab3/v20_vector3.sql' }
-            '22'    { Run 'lab3/v22_rational.sql' }
-            # защита ЛР3: тип варианта пересоздаётся без вывода, затем сценарий защиты
-            'def'   {
-                $v = $A[2]
-                Need-Variant $v
-                $type = @{ '20' = 'lab3/v20_vector3.sql'; '22' = 'lab3/v22_rational.sql' }[$v]
-                $file = @{ '20' = 'lab3/def_v20_cross.sql'; '22' = 'lab3/def_v22_inverse.sql' }[$v]
-                Say ">>> Файл: $type (тип и операции варианта, вывод скрыт)"
-                Run $type -Quiet
-                Run $file $A[3] $A[4] -Stop
-                if ($script:ExitCode -ne 0) { exit 1 }
-            }
-            default { Say 'ОШИБКА: ./help lr3 cmplx|20|22|def'; exit 1 }
+            'install' { Run 'catalog/install.sql' -Stop }
+            'check'   { Run 'catalog/check.sql' -Stop }
+            default   { Say 'ОШИБКА: ./help catalog install|check'; exit 1 }
         }
+        exit $script:ExitCode
     }
-
     # ------------------------------ ЛР4 ------------------------------
     'lr4' {
         switch ($A[1]) {
@@ -842,11 +818,11 @@ switch ($A[0]) {
             }
             'tasks' {
                 if (-not $A[2]) { Say 'Использование: ./help lr4 tasks N [база] [20|22]'; exit 1 }
-                # необязательные параметры в любом порядке: 20|22 - вариант, иначе - база
+                # необязательные параметры в любом порядке: 20|22 - сценарий, иначе - база
                 $db = ''
                 foreach ($p in $A[3], $A[4]) {
                     if ($p -in '20', '22') { $env:LR4_VARIANT = $p }
-                    elseif ($p -and $db) { Say "ОШИБКА: две базы ($db, $p) - укажите базу и вариант 20|22"; exit 1 }
+                    elseif ($p -and $db) { Say "ОШИБКА: две базы ($db, $p) - укажите базу и сценарий 20|22"; exit 1 }
                     elseif ($p) { $db = $p }
                 }
                 Bat 'lab4/tasks.bat' @($A[2], $db)
@@ -874,7 +850,7 @@ switch ($A[0]) {
                 Bat 'lab4/restore.bat' @($A[2]) 'cp1251'
                 if ($script:ExitCode -ne 0) { exit 1 }
             }
-            # защита ЛР4: восстановление базы из архива варианта, затем задача с параметрами
+            # защита ЛР4: восстановление базы из архива сценария, затем задача с параметрами
             'def' {
                 $v = $A[2]
                 Need-Variant $v
@@ -892,22 +868,13 @@ switch ($A[0]) {
         }
     }
 
-    # ------------------------------ ЛР5 ------------------------------
-    'lr5' {
-        switch ($A[1]) {
-            'build' { Need-Variant $A[2]; Bat 'lab5/build.bat' @($A[2], ($A[3] -replace '/', '\')) 'cp866' }
-            { $_ -in '20', '22' } { Run "lab5/v$($A[1])_test.sql" $A[2] }
-            default { Say 'ОШИБКА: ./help lr5 build 20|22  или  ./help lr5 20|22'; exit 1 }
+    'sku' {
+        if ($A[1] -ne 'install' -or -not $A[2] -or $A[3]) {
+            Say 'ОШИБКА: ./help sku install путь_к_DLL'
+            exit 1
         }
-    }
-
-    # ------------------------------ ЛР5: АНАЛОГИ функций ------------------------------
-    'lr5a' {
-        switch ($A[1]) {
-            'build' { Need-Variant $A[2]; Bat 'lab5/build_a.bat' @($A[2], ($A[3] -replace '/', '\')) 'cp866' }
-            { $_ -in '20', '22' } { Run "lab5/v$($A[1])a_test.sql" $A[2] }
-            default { Say 'ОШИБКА: ./help lr5a build 20|22  или  ./help lr5a 20|22'; exit 1 }
-        }
+        Run 'sku_extension/install.sql' $A[2] -Stop
+        exit $script:ExitCode
     }
     # ------------------------------ ЛР6 ------------------------------
     'lr6' {
@@ -997,11 +964,6 @@ switch ($A[0]) {
         }
     }
 
-    'reports' {
-        Push-Location reports
-        & python make_reports.py @($Argv | Select-Object -Skip 1)
-        Pop-Location
-    }
     'psql'  { & psql.exe -X }
 
     default { Say "ОШИБКА: Неизвестная команда $($A[0]) (./help - список команд)"; exit 1 }
