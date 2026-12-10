@@ -104,16 +104,16 @@ class Lab08
 
     static void Print(List<object[]> rows, bool showCategory)
     {
-        if (rows.Count == 0)
-        {
-            Console.WriteLine("нет продаж за указанный период");
-            return;
-        }
-
         string format = showCategory ? "│ {0,-20} │ {1,-8} │ {2,14} │" : "│ {1,-8} │ {2,14} │";
         string heading = string.Format(format, "Категория товара", "Квартал", "Продано, шт");
         Console.WriteLine(Rule(showCategory, '┌', '┬', '┐'));
         Console.WriteLine(heading);
+        if (rows.Count == 0)
+        {
+            Console.WriteLine(Rule(showCategory, '└', '┴', '┘'));
+            Console.WriteLine("нет продаж за указанный период");
+            return;
+        }
         Console.WriteLine(Rule(showCategory, '├', '┼', '┤'));
 
         string current = null;
