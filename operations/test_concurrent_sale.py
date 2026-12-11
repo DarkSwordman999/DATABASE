@@ -24,8 +24,13 @@ class ConcurrentSaleTest(unittest.TestCase):
                 encoding="utf-8", timeout=10, check=True,
             ).stdout.strip()
 
-        setup = Path(__file__).with_name("test_fixture.sql").read_text(encoding="utf-8-sig")
-        store, product = map(int, query(setup).split("|"))
+        use_retail = "--retail" in sys.argv
+        fixture = "test_retail_fixture.sql" if use_retail else "test_fixture.sql"
+        setup = Path(__file__).with_name(fixture).read_text(encoding="utf-8-sig")
+        fixture_row = query(setup)
+        self.assertTrue(fixture_row, "Could not seed the selected checkout fixture")
+        store_id, product_id, price = fixture_row.split("|")
+        store, product = int(store_id), int(product_id)
         attempt = f"sale_test_{uuid4().hex}"
         stock = f"store_id={store} AND product_id={product}"
         get_sale = f"SELECT sales_operations.record_sale({store}, {product},"
@@ -36,6 +41,12 @@ class ConcurrentSaleTest(unittest.TestCase):
                 f"AND terminal_id IN ('{attempt}_a', '{attempt}_b'); "
                 f"DELETE FROM sales_operations.stock WHERE {stock};"
             )
+
+            if use_retail:
+                query(
+                    f'DELETE FROM public."ТОВАР" WHERE "код"={product}; '
+                    f'DELETE FROM public."МАГАЗИН" WHERE "код"={store};'
+                )
 
         self.addCleanup(restore_fixture)
         with subprocess.Popen(
@@ -88,7 +99,7 @@ class ConcurrentSaleTest(unittest.TestCase):
 
                         first_output, first_error = first.communicate("COMMIT;\n", timeout=10)
                         self.assertEqual(first.returncode, 0, first_error)
-                        self.assertEqual(first_output.strip(), "12.5000")
+                        self.assertEqual(first_output.strip(), price)
                         _, second_error = second.communicate(timeout=10)
                         self.assertNotEqual(second.returncode, 0)
                         self.assertIn("P0001: Insufficient stock", second_error)
@@ -105,11 +116,11 @@ class ConcurrentSaleTest(unittest.TestCase):
                 "SELECT terminal_id, receipt_no, quantity, unit_price "
                 f"FROM sales_operations.sale WHERE {stock}"
             ),
-            f"{attempt}_a|1|1|12.5000",
+            f"{attempt}_a|1|1|{price}",
         )
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("Usage: python operations/test_concurrent_sale.py TEST_DATABASE")
+    if len(sys.argv) < 2 or sys.argv[2:] not in ([], ["--retail"]):
+        sys.exit("Usage: python operations/test_concurrent_sale.py TEST_DATABASE [--retail]")
     unittest.main(argv=[sys.argv[0]], verbosity=2)

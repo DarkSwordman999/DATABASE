@@ -8,4 +8,4 @@ WHERE NOT EXISTS (
 )
 ORDER BY s."код", p."код"
 LIMIT 1
-RETURNING store_id, product_id;
+RETURNING store_id, product_id, unit_price;
